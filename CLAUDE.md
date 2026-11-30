@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-Scaffolded app with a placeholder screen: Vite, React, TypeScript (strict), Tailwind CSS, and vite-plugin-pwa, managed with pnpm. No product features or Supabase setup yet. PWA icons and colors are placeholders.
+Vite, React, TypeScript (strict), Tailwind CSS, and vite-plugin-pwa, managed with pnpm. Email and password sign-in with Supabase Auth is in place (single user; no sign-up or password recovery); the signed-in view is a placeholder with a sign-out button. The client lives in `src/lib/supabase.ts` and needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (see `.env.example`). No router and no product features yet. PWA icons and colors are placeholders.
 
 - `pnpm install`: install dependencies
 - `pnpm dev`: development server

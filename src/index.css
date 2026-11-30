@@ -1,1 +1,24 @@
 @import 'tailwindcss';
+
+/* "Beauty Elegant" palette */
+@theme {
+  --color-primary: #6d3b63;
+  --color-secondary: #d9a6b5;
+  --color-soft: #f7edf1;
+  --color-background: #faf8f6;
+  --color-foreground: #29242a;
+  --color-success: #66856a;
+  --color-warning: #c58a43;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
