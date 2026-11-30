@@ -10,6 +10,7 @@ dist
 # Local tooling
 .atl/
 *.local
+.claude/settings.local.json
 
 # Logs and OS/editor files
 *.log
