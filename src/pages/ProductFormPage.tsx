@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Controller, useForm, type FieldErrors } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -11,8 +11,12 @@ import { errorProps } from '../components/errorProps.ts'
 import Field from '../components/Field.tsx'
 import LoadError from '../components/LoadError.tsx'
 import OfflineNotice from '../components/OfflineNotice.tsx'
+import QuantityInput from '../components/QuantityInput.tsx'
+import { OFFLINE_ERROR, showUnconfirmedError } from '../components/saveFeedback.ts'
+import StockBatches from '../components/StockBatches.tsx'
 import { useLoad } from '../hooks/useLoad.ts'
 import { formatCLP } from '../lib/currency.ts'
+import { isIncompleteDate } from '../lib/date.ts'
 import {
   MAX_PRICE,
   productSchema,
@@ -22,13 +26,13 @@ import {
 import { createProduct, listFormOptions, updateProduct } from '../services/products.ts'
 import type { Product } from '../types/product.ts'
 
-const OFFLINE_ERROR =
-  'No hay conexión, así que no se guardó. Conéctate e inténtalo de nuevo.'
 const REJECTED_ERROR =
   'No se pudo guardar el producto. Revisa los datos e inténtalo de nuevo.'
 const UNCONFIRMED_ERROR =
   'No pudimos confirmar que se guardó. Revisa tu conexión y la lista de productos antes de intentarlo de nuevo.'
 const UNCONFIRMED_TOAST_ID = 'unconfirmed-save'
+const PENDING_STOCK_ERROR =
+  'Tienes un cambio de stock sin guardar. Guárdalo o descártalo antes de guardar el producto.'
 
 // Screen order, used to focus the first invalid field.
 const FIELD_ORDER = [
@@ -37,20 +41,12 @@ const FIELD_ORDER = [
   'sale_price',
   'purchase_price',
   'stock_quantity',
+  'expiry_date',
 ] as const
 
 function focusFirstError(errors: FieldErrors<ProductFormValues>) {
   const firstInvalid = FIELD_ORDER.find((field) => errors[field])
   if (firstInvalid) document.getElementById(firstInvalid)?.focus()
-}
-
-/** Stays until dismissed: the user has to check whether the product was saved. */
-function showUnconfirmedError() {
-  toast.error(UNCONFIRMED_ERROR, {
-    id: UNCONFIRMED_TOAST_ID,
-    duration: Infinity,
-    action: { label: 'Entendido', onClick: () => {} },
-  })
 }
 
 /** Shows the stored digits as CLP, e.g. "1990" as "$1.990". */
@@ -78,7 +74,6 @@ function ProductFormPage({ product, onSaved, onCancel }: ProductFormPageProps) {
   const {
     control,
     register,
-    resetField,
     handleSubmit,
     formState: { errors },
   } = useForm<ProductFormValues, unknown, ProductFormData>({
@@ -89,27 +84,36 @@ function ProductFormPage({ product, onSaved, onCancel }: ProductFormPageProps) {
       category_id: product?.category_id ?? '',
       sale_price: product ? String(product.sale_price) : '',
       purchase_price: product ? String(product.purchase_price) : '',
-      stock_quantity: product ? String(product.stock_quantity) : '',
+      stock_quantity: '',
+      expiry_date: '',
       description: product?.description ?? '',
     },
     reValidateMode: 'onSubmit',
     shouldFocusError: false,
   })
-  const [isCorrectingStock, setIsCorrectingStock] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   // Blocks a second submit that arrives before the disabled state is rendered.
   const isSubmitLocked = useRef(false)
 
-  const isQuantityEditable = !product || isCorrectingStock
+  // A ref: it is only read on submit.
+  const hasPendingStock = useRef(false)
+  const setPendingStock = useCallback((hasPending: boolean) => {
+    hasPendingStock.current = hasPending
+  }, [])
 
-  function toggleStockCorrection() {
-    // Cancelling restores the stored quantity.
-    if (isCorrectingStock) resetField('stock_quantity')
-    setIsCorrectingStock(!isCorrectingStock)
-  }
-
-  async function save({ stock_quantity, ...data }: ProductFormData) {
+  async function save({ stock_quantity, expiry_date, ...data }: ProductFormData) {
     if (isSubmitLocked.current) return
+
+    // Saving closes the form, which would silently drop the stock change.
+    if (hasPendingStock.current) {
+      toast.error(PENDING_STOCK_ERROR)
+      return
+    }
+
+    if (isIncompleteDate('expiry_date')) {
+      toast.error('La fecha está incompleta. Complétala o bórrala.')
+      return
+    }
 
     if (!navigator.onLine) {
       toast.error(OFFLINE_ERROR)
@@ -127,11 +131,11 @@ function ProductFormPage({ product, onSaved, onCancel }: ProductFormPageProps) {
 
     try {
       const result = product
-        ? await updateProduct(
-            product.id,
-            isCorrectingStock ? { ...fields, stock_quantity } : fields,
-          )
-        : await createProduct({ ...fields, stock_quantity })
+        ? await updateProduct(product.id, fields)
+        : await createProduct(fields, {
+            quantity: stock_quantity,
+            expiry_date: expiry_date || null,
+          })
 
       if (result === 'saved') {
         toast.dismiss(UNCONFIRMED_TOAST_ID)
@@ -140,10 +144,10 @@ function ProductFormPage({ product, onSaved, onCancel }: ProductFormPageProps) {
       } else if (result === 'rejected') {
         toast.error(REJECTED_ERROR)
       } else {
-        showUnconfirmedError()
+        showUnconfirmedError(UNCONFIRMED_TOAST_ID, UNCONFIRMED_ERROR)
       }
     } catch {
-      showUnconfirmedError()
+      showUnconfirmedError(UNCONFIRMED_TOAST_ID, UNCONFIRMED_ERROR)
     } finally {
       isSubmitLocked.current = false
       setIsSaving(false)
@@ -254,30 +258,42 @@ function ProductFormPage({ product, onSaved, onCancel }: ProductFormPageProps) {
               />
             </Field>
 
-            <Field
-              id="stock_quantity"
-              label="Cantidad"
-              error={errors.stock_quantity?.message}
-            >
-              <input
-                id="stock_quantity"
-                inputMode="numeric"
-                placeholder="Si la dejas vacía se guarda 0"
-                readOnly={!isQuantityEditable}
-                className={inputClass}
-                {...register('stock_quantity')}
-                {...errorProps('stock_quantity', errors.stock_quantity?.message)}
-              />
-              {product && (
-                <button
-                  type="button"
-                  onClick={toggleStockCorrection}
-                  className={secondaryButtonClass}
+            {!product && (
+              <>
+                <Field
+                  id="stock_quantity"
+                  label="Cantidad"
+                  error={errors.stock_quantity?.message}
                 >
-                  {isCorrectingStock ? 'Cancelar corrección' : 'Corregir stock'}
-                </button>
-              )}
-            </Field>
+                  <Controller
+                    control={control}
+                    name="stock_quantity"
+                    render={({ field }) => (
+                      <QuantityInput
+                        {...field}
+                        id="stock_quantity"
+                        placeholder="Si la dejas vacía se guarda 0"
+                        {...errorProps('stock_quantity', errors.stock_quantity?.message)}
+                      />
+                    )}
+                  />
+                </Field>
+
+                <Field
+                  id="expiry_date"
+                  label="Fecha de vencimiento (opcional)"
+                  error={errors.expiry_date?.message}
+                >
+                  <input
+                    id="expiry_date"
+                    type="date"
+                    className={inputClass}
+                    {...register('expiry_date')}
+                    {...errorProps('expiry_date', errors.expiry_date?.message)}
+                  />
+                </Field>
+              </>
+            )}
 
             <Field id="description" label="Descripción (opcional)">
               <textarea
@@ -293,6 +309,10 @@ function ProductFormPage({ product, onSaved, onCancel }: ProductFormPageProps) {
             </button>
           </fieldset>
         </form>
+      )}
+
+      {product && (
+        <StockBatches productId={product.id} onPendingChange={setPendingStock} />
       )}
 
       <button

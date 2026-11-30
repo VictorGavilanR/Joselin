@@ -1,27 +1,14 @@
 import { supabase } from '../lib/supabase.ts'
 import type {
+  BatchStock,
   Brand,
   Category,
-  NewProduct,
-  ProductChanges,
+  ProductFields,
   ProductWithNames,
 } from '../types/product.ts'
+import { SAVE_TIMEOUT_MS, toSaveResult } from './saveResult.ts'
 
-const SAVE_TIMEOUT_MS = 15_000
 const LAST_CATEGORY = 'Otros'
-
-/**
- * `saved`: the server returned the written row.
- * `rejected`: the server answered that nothing was written.
- * `unconfirmed`: no usable answer, so the write may or may not have happened.
- */
-export type SaveResult = 'saved' | 'rejected' | 'unconfirmed'
-
-function toSaveResult({ error, status }: { error: unknown; status: number }): SaveResult {
-  if (!error) return 'saved'
-  // Status 0 means the request failed or timed out before a response arrived.
-  return status === 0 || status >= 500 ? 'unconfirmed' : 'rejected'
-}
 
 async function listBrands() {
   const { data, error } = await supabase
@@ -58,7 +45,9 @@ export async function listFormOptions() {
 export async function listActiveProducts() {
   const { data, error } = await supabase
     .from('products')
-    .select('*, brand:brands(name), category:categories(name)')
+    .select(
+      '*, brand:brands(name), category:categories(name), batches:product_batches(quantity, expiry_date)',
+    )
     .eq('is_active', true)
     .order('name')
     .overrideTypes<ProductWithNames[], { merge: false }>()
@@ -67,19 +56,25 @@ export async function listActiveProducts() {
   return data
 }
 
-export async function createProduct(product: NewProduct) {
-  // Reading the row back is what confirms the write.
+/** Saves the product and its first batch together, or neither. */
+export async function createProduct(product: ProductFields, stock: BatchStock) {
   const response = await supabase
-    .from('products')
-    .insert(product)
-    .select('id')
+    .rpc('create_product_with_stock', {
+      p_name: product.name,
+      p_brand_id: product.brand_id,
+      p_category_id: product.category_id,
+      p_description: product.description,
+      p_purchase_price: product.purchase_price,
+      p_sale_price: product.sale_price,
+      p_quantity: stock.quantity,
+      p_expiry_date: stock.expiry_date,
+    })
     .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
-    .single()
 
   return toSaveResult(response)
 }
 
-export async function updateProduct(id: string, changes: ProductChanges) {
+export async function updateProduct(id: string, changes: ProductFields) {
   // `single` fails if no row was updated.
   const response = await supabase
     .from('products')

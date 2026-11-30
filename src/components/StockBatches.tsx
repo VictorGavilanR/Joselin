@@ -1,0 +1,254 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { toast } from 'sonner'
+import { useLoad } from '../hooks/useLoad.ts'
+import {
+  addStockSchema,
+  batchCorrectionSchema,
+  type BatchFormData,
+  type BatchFormValues,
+} from '../lib/stockSchema.ts'
+import { addBatch, listBatches, updateBatch } from '../services/batches.ts'
+import type { SaveResult } from '../services/saveResult.ts'
+import type { BatchStock, ProductBatch } from '../types/product.ts'
+import BatchForm from './BatchForm.tsx'
+import { inputClass, primaryButtonClass, secondaryButtonClass } from './classNames.ts'
+import ExpiryInfo from './ExpiryInfo.tsx'
+import Field from './Field.tsx'
+import LoadError from './LoadError.tsx'
+import { OFFLINE_ERROR, showUnconfirmedError } from './saveFeedback.ts'
+
+interface SaveMessages {
+  saved: string
+  rejected: string
+  unconfirmed: string
+  /** Identifies the unconfirmed toast, to dismiss it after a later success. */
+  toastId: string
+}
+
+interface CorrectionFormProps {
+  batch: ProductBatch
+  disabled: boolean
+  onSubmit: (stock: BatchStock) => void
+  onCancel: () => void
+}
+
+function CorrectionForm({ batch, disabled, onSubmit, onCancel }: CorrectionFormProps) {
+  const form = useForm<BatchFormValues, unknown, BatchFormData>({
+    resolver: zodResolver(batchCorrectionSchema),
+    defaultValues: {
+      quantity: String(batch.quantity),
+      expiry_date: batch.expiry_date ?? '',
+    },
+  })
+
+  return (
+    <BatchForm
+      idPrefix={`batch-${batch.id}`}
+      form={form}
+      disabled={disabled}
+      onSubmit={onSubmit}
+    >
+      <p className="text-sm">Con cantidad 0, este lote deja de mostrarse.</p>
+      <button type="submit" className={primaryButtonClass}>
+        Guardar corrección
+      </button>
+      <button type="button" onClick={onCancel} className={secondaryButtonClass}>
+        Cancelar
+      </button>
+    </BatchForm>
+  )
+}
+
+interface StockBatchesProps {
+  productId: string
+  /** True while there is a stock change being written, saved or not yet saved. */
+  onPendingChange: (hasPending: boolean) => void
+}
+
+/** Stock of an existing product. Every change here is saved on its own. */
+function StockBatches({ productId, onPendingChange }: StockBatchesProps) {
+  const load = useCallback(() => listBatches(productId), [productId])
+  const { state, retry } = useLoad(load)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
+  // Blocks a second submit that arrives before the disabled state is rendered.
+  const isSaveLocked = useRef(false)
+
+  const addForm = useForm<BatchFormValues, unknown, BatchFormData>({
+    resolver: zodResolver(addStockSchema),
+    defaultValues: { quantity: '', expiry_date: '' },
+  })
+  const { isDirty } = addForm.formState
+
+  const hasPending = isSaving || isDirty || editingId !== null
+  useEffect(() => {
+    onPendingChange(hasPending)
+  }, [hasPending, onPendingChange])
+
+  /** Returns the result, or `null` if nothing was sent. */
+  async function saveStock(
+    write: () => Promise<SaveResult>,
+    messages: SaveMessages,
+  ) {
+    if (isSaveLocked.current) return null
+
+    if (!navigator.onLine) {
+      toast.error(OFFLINE_ERROR)
+      return null
+    }
+
+    isSaveLocked.current = true
+    setIsSaving(true)
+
+    let result: SaveResult
+    try {
+      result = await write()
+    } catch {
+      result = 'unconfirmed'
+    }
+
+    if (result === 'saved') {
+      toast.dismiss(messages.toastId)
+      toast.success(messages.saved)
+    } else if (result === 'rejected') {
+      toast.error(messages.rejected)
+    } else {
+      showUnconfirmedError(messages.toastId, messages.unconfirmed)
+    }
+
+    isSaveLocked.current = false
+    setIsSaving(false)
+    return result
+  }
+
+  async function add(stock: BatchStock) {
+    const result = await saveStock(() => addBatch(productId, stock), {
+      saved: 'Stock agregado',
+      rejected: 'No se pudo agregar el stock. Revisa los datos e inténtalo de nuevo.',
+      unconfirmed:
+        'No pudimos confirmar que se agregó el stock. Revisa los lotes antes de intentarlo de nuevo.',
+      toastId: 'unconfirmed-add-stock',
+    })
+
+    if (result === 'saved') addForm.reset()
+    // Reload after an unconfirmed save too, to show what the server has.
+    if (result === 'saved' || result === 'unconfirmed') retry()
+  }
+
+  async function correct(batchId: string, stock: BatchStock) {
+    const result = await saveStock(() => updateBatch(batchId, stock), {
+      saved: 'Lote corregido',
+      rejected: 'No se pudo corregir el lote. Revisa los datos e inténtalo de nuevo.',
+      unconfirmed:
+        'No pudimos confirmar que se guardó la corrección. Revisa los lotes antes de intentarlo de nuevo.',
+      toastId: `unconfirmed-batch-${batchId}`,
+    })
+
+    if (result === 'saved' || result === 'unconfirmed') {
+      setEditingId(null)
+      retry()
+    }
+  }
+
+  const batches =
+    state.status === 'ready' ? state.data.filter((batch) => batch.quantity > 0) : []
+
+  return (
+    <section aria-labelledby="stock-title" className="flex flex-col gap-4">
+      <div>
+        <h2 id="stock-title" className="text-xl font-semibold text-primary">
+          Stock
+        </h2>
+        <p className="text-sm">Los cambios de stock se guardan con sus propios botones.</p>
+      </div>
+
+      {state.status === 'loading' && <p role="status">Cargando stock…</p>}
+
+      {state.status === 'error' && (
+        <LoadError message="No se pudo cargar el stock." onRetry={retry} />
+      )}
+
+      {state.status === 'ready' && (
+        <>
+          <Field id="total_quantity" label="Cantidad total">
+            <input
+              id="total_quantity"
+              readOnly
+              value={batches.reduce((total, batch) => total + batch.quantity, 0)}
+              className={inputClass}
+            />
+          </Field>
+
+          {batches.length === 0 ? (
+            <p>Este producto no tiene unidades.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {batches.map((batch) => (
+                <li
+                  key={batch.id}
+                  className="flex flex-col gap-3 rounded-lg border border-secondary bg-white p-3"
+                >
+                  <div className="flex flex-col">
+                    <span className="font-semibold">Cantidad: {batch.quantity}</span>
+                    {batch.expiry_date ? (
+                      <ExpiryInfo date={batch.expiry_date} />
+                    ) : (
+                      <span className="text-sm">Sin fecha de vencimiento</span>
+                    )}
+                  </div>
+
+                  {editingId === batch.id ? (
+                    <CorrectionForm
+                      batch={batch}
+                      disabled={isSaving}
+                      onSubmit={(stock) => correct(batch.id, stock)}
+                      onCancel={() => setEditingId(null)}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setEditingId(batch.id)}
+                      // One correction at a time, so no typed change is discarded.
+                      disabled={isSaving || editingId !== null}
+                      className={secondaryButtonClass}
+                    >
+                      Corregir lote
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+
+      <div className="flex flex-col gap-3 rounded-lg bg-soft p-3">
+        <h3 className="font-semibold">Agregar stock</h3>
+        <BatchForm
+          idPrefix="add-stock"
+          form={addForm}
+          // Reloading after an add would discard an open correction.
+          disabled={isSaving || editingId !== null}
+          onSubmit={add}
+        >
+          <button type="submit" className={primaryButtonClass}>
+            {isSaving ? 'Guardando…' : 'Agregar stock'}
+          </button>
+          {isDirty && (
+            <button
+              type="button"
+              onClick={() => addForm.reset()}
+              className={secondaryButtonClass}
+            >
+              Descartar
+            </button>
+          )}
+        </BatchForm>
+      </div>
+    </section>
+  )
+}
+
+export default StockBatches

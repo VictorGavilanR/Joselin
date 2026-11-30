@@ -1,4 +1,4 @@
-/** Rows of the `brands`, `categories` and `products` tables. */
+/** Rows of the `brands`, `categories`, `products` and `product_batches` tables. */
 export interface Brand {
   id: string
   name: string
@@ -25,13 +25,27 @@ export interface Product {
   updated_at: string
 }
 
+export interface ProductBatch {
+  id: string
+  product_id: string
+  quantity: number
+  /** Calendar date as `YYYY-MM-DD`. */
+  expiry_date: string | null
+  created_at: string
+  updated_at: string
+}
+
 export type ProductWithNames = Product & {
   brand: Pick<Brand, 'name'>
   category: Pick<Category, 'name'> | null
+  batches: Pick<ProductBatch, 'quantity' | 'expiry_date'>[]
 }
 
-/** Columns the form writes; the database fills in the rest. */
-export type NewProduct = Pick<
+/**
+ * Columns the form writes; the database fills in the rest.
+ * `stock_quantity` is computed from the batches and cannot be written.
+ */
+export type ProductFields = Pick<
   Product,
   | 'name'
   | 'brand_id'
@@ -39,9 +53,7 @@ export type NewProduct = Pick<
   | 'description'
   | 'purchase_price'
   | 'sale_price'
-  | 'stock_quantity'
 >
 
-/** `stock_quantity` is sent only when the user explicitly corrects the stock. */
-export type ProductChanges = Omit<NewProduct, 'stock_quantity'> &
-  Partial<Pick<NewProduct, 'stock_quantity'>>
+/** Columns of a batch that the user fills in. */
+export type BatchStock = Pick<ProductBatch, 'quantity' | 'expiry_date'>
