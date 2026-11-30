@@ -1,5 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useCallback, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from 'react'
 import { Controller, useForm, type FieldErrors } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
@@ -13,7 +20,7 @@ import LoadError from '../components/LoadError.tsx'
 import OfflineNotice from '../components/OfflineNotice.tsx'
 import QuantityInput from '../components/QuantityInput.tsx'
 import { OFFLINE_ERROR, showUnconfirmedError } from '../components/saveFeedback.ts'
-import StockBatches from '../components/StockBatches.tsx'
+import StockBatches, { type StockStatus } from '../components/StockBatches.tsx'
 import { useLoad } from '../hooks/useLoad.ts'
 import { formatCLP } from '../lib/currency.ts'
 import { isIncompleteDate } from '../lib/date.ts'
@@ -61,21 +68,43 @@ function toPriceDigits(value: string) {
   return digits.slice(0, String(MAX_PRICE).length)
 }
 
+/** What leaving the form would do: interrupt a save, lose changes or nothing. */
+export type LeaveStatus = 'saving' | 'unsaved' | 'clean'
+
+export interface ProductFormHandle {
+  getLeaveStatus: () => LeaveStatus
+}
+
+/** A half-typed date reports an empty value, so the forms do not see it. */
+function hasHalfTypedDate() {
+  return [...document.querySelectorAll<HTMLInputElement>('input[type="date"]')].some(
+    (input) => input.validity.badInput,
+  )
+}
+
 interface ProductFormPageProps {
+  ref: Ref<ProductFormHandle>
   /** `null` creates a new product. */
   product: Product | null
   onSaved: () => void
   onCancel: () => void
+  onStockChanged: () => void
 }
 
-function ProductFormPage({ product, onSaved, onCancel }: ProductFormPageProps) {
+function ProductFormPage({
+  ref,
+  product,
+  onSaved,
+  onCancel,
+  onStockChanged,
+}: ProductFormPageProps) {
   const options = useLoad(listFormOptions)
 
   const {
     control,
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<ProductFormValues, unknown, ProductFormData>({
     resolver: zodResolver(productSchema),
     defaultValues: {
@@ -94,18 +123,51 @@ function ProductFormPage({ product, onSaved, onCancel }: ProductFormPageProps) {
   const [isSaving, setIsSaving] = useState(false)
   // Blocks a second submit that arrives before the disabled state is rendered.
   const isSubmitLocked = useRef(false)
+  // Once the product is saved, closing the form loses nothing.
+  const isSaved = useRef(false)
 
-  // A ref: it is only read on submit.
-  const hasPendingStock = useRef(false)
-  const setPendingStock = useCallback((hasPending: boolean) => {
-    hasPendingStock.current = hasPending
+  // A ref: it is only read in event handlers.
+  const stock = useRef<StockStatus>({
+    isSaving: false,
+    hasChanges: false,
+    hasPending: false,
+  })
+  const setStockStatus = useCallback((status: StockStatus) => {
+    stock.current = status
   }, [])
+
+  const hasUnsavedChanges = useCallback(
+    () => isDirty || stock.current.hasChanges || hasHalfTypedDate(),
+    [isDirty],
+  )
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      getLeaveStatus() {
+        if (isSaved.current) return 'clean'
+        if (isSubmitLocked.current || stock.current.isSaving) return 'saving'
+        return hasUnsavedChanges() ? 'unsaved' : 'clean'
+      },
+    }),
+    [hasUnsavedChanges],
+  )
+
+  // Reloading or closing the page: the browser shows its own warning.
+  useEffect(() => {
+    function warn(event: BeforeUnloadEvent) {
+      if (!isSaved.current && hasUnsavedChanges()) event.preventDefault()
+    }
+
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [hasUnsavedChanges])
 
   async function save({ stock_quantity, expiry_date, ...data }: ProductFormData) {
     if (isSubmitLocked.current) return
 
     // Saving closes the form, which would silently drop the stock change.
-    if (hasPendingStock.current) {
+    if (stock.current.hasPending) {
       toast.error(PENDING_STOCK_ERROR)
       return
     }
@@ -140,6 +202,7 @@ function ProductFormPage({ product, onSaved, onCancel }: ProductFormPageProps) {
       if (result === 'saved') {
         toast.dismiss(UNCONFIRMED_TOAST_ID)
         toast.success('Producto guardado')
+        isSaved.current = true
         onSaved()
       } else if (result === 'rejected') {
         toast.error(REJECTED_ERROR)
@@ -155,7 +218,7 @@ function ProductFormPage({ product, onSaved, onCancel }: ProductFormPageProps) {
   }
 
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-xl flex-col gap-4 p-4">
+    <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold text-primary">
         {product ? 'Editar producto' : 'Nuevo producto'}
       </h1>
@@ -312,7 +375,11 @@ function ProductFormPage({ product, onSaved, onCancel }: ProductFormPageProps) {
       )}
 
       {product && (
-        <StockBatches productId={product.id} onPendingChange={setPendingStock} />
+        <StockBatches
+          productId={product.id}
+          onStatusChange={setStockStatus}
+          onStockChanged={onStockChanged}
+        />
       )}
 
       <button
@@ -323,7 +390,7 @@ function ProductFormPage({ product, onSaved, onCancel }: ProductFormPageProps) {
       >
         Volver
       </button>
-    </main>
+    </div>
   )
 }
 

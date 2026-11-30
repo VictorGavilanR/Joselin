@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 
-type LoadState<T> =
+export type LoadState<T> =
   | { status: 'loading' }
   | { status: 'error' }
   | { status: 'ready'; data: T }
 
-/** Runs `load` on mount and on `retry`. `load` must be a stable function. */
+/**
+ * Runs `load` on mount, on `retry` and on `refresh`, which keeps the current
+ * data on screen meanwhile. `load` must be a stable function.
+ */
 export function useLoad<T>(load: () => Promise<T>) {
   const [state, setState] = useState<LoadState<T>>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -27,10 +30,14 @@ export function useLoad<T>(load: () => Promise<T>) {
     }
   }, [load, attempt])
 
-  function retry() {
-    setState({ status: 'loading' })
+  function refresh() {
     setAttempt((current) => current + 1)
   }
 
-  return { state, retry }
+  function retry() {
+    setState({ status: 'loading' })
+    refresh()
+  }
+
+  return { state, retry, refresh }
 }
