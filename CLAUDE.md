@@ -1,0 +1,62 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Current state
+
+Scaffolded app with a placeholder screen: Vite, React, TypeScript (strict), Tailwind CSS, and vite-plugin-pwa, managed with pnpm. No product features or Supabase setup yet. PWA icons and colors are placeholders.
+
+- `pnpm install`: install dependencies
+- `pnpm dev`: development server
+- `pnpm build`: type-check (`tsc -b`) and production build
+- `pnpm lint`: lint with oxlint
+- `pnpm preview`: serve the production build
+
+No test runner has been chosen yet. Lint and build must pass before integrating changes.
+
+The docs are written in Spanish and are drafts pending validation:
+
+- `docs/01-PROYECTO.md`: scope and business context
+- `docs/02-REQUERIMIENTOS.md`: functional requirements (`RF-xx`), business rules (`RN-xx`), acceptance criteria
+- `docs/03-ARQUITECTURA.md`: stack, data model, security, PWA
+
+## Product
+
+Joselin (working name) is a mobile-first, installable PWA for a small business selling beauty products (mainly Ésika and Avon). The business is mixed in two ways, and the design must support both: products are either kept in stock or bought on order, and sales are either paid immediately or paid later or in installments. The interface must use simple language.
+
+## Delivery stages
+
+1. **Products** (first delivery): create, list, search by name, filter by brand, edit, deactivate.
+2. **Inventory**: stock entries, adjustments, low-stock alerts, on-order products.
+3. **Sales and payments**: multi-item sales, payment states, history.
+
+Build only the current stage, while keeping the design open to the later ones. `01-PROYECTO.md` and `02-REQUERIMIENTOS.md` group inventory and sales slightly differently; confirm the boundary before planning beyond stage 1.
+
+Out of MVP scope: native apps, catalog integrations, e-invoicing, payment gateways, WhatsApp automation, advanced reports, barcode scanning, push notifications, offline sales sync, multi-business support, complex roles.
+
+## Architecture
+
+Proposed stack: React, TypeScript (strict), Vite, Vite PWA, Tailwind CSS, Supabase (PostgreSQL, and Auth when enabled).
+
+The React app talks to Supabase directly through its client; there is no custom backend. Security rules therefore belong in the database and server-side operations, not only in the UI.
+
+Suggested layout: `src/{components,pages,services,hooks,types,lib,styles}` and `supabase/migrations/`. Do not create empty folders or layers before they are needed.
+
+First migration covers only `brands`, optionally `categories`, and `products` (`product_mode` is `stock` or `on_demand`, a proposal still to be validated). Sales, payments, customers, order, and inventory movement tables come later. SQL migrations are versioned in git.
+
+## Invariants
+
+- Prices and amounts are never negative; quantities are integers of zero or more; stock does not go negative by default.
+- Deactivate products (`is_active`) instead of deleting them. Keep historical records.
+- A sale stores the price applied at that moment.
+- A sale and its stock deduction succeed or fail together.
+- Each partial payment is its own record; balance is sale total minus recorded payments.
+- On-order products have their own flow and do not deduct stock that does not exist.
+- Stock corrections are an explicit action, structured so movement history can be added.
+- Writes require a connection. Show clearly when offline, and never report a save the server has not confirmed.
+- Enable RLS on every client-exposed table, with no open public policies even for a single user. Test policies with an authorized and an unauthorized user.
+- `VITE_*` variables are visible in the browser: no secrets in them.
+
+## Open questions
+
+Several business rules are undecided (on-order flow and reception, stock reservation, customer data, discounts, returns, number of users, when auth is enabled). See section 8 of `01-PROYECTO.md`, section 10 of `02-REQUERIMIENTOS.md`, and section 11 of `03-ARQUITECTURA.md`. Ask instead of assuming when a task depends on one.
