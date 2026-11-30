@@ -1,12 +1,21 @@
-import { Link } from 'react-router'
+import { Bell, BellOff, CalendarClock, CalendarX, PackageX } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { LoadState } from '../hooks/useLoad.ts'
 import { getNotifications } from '../lib/notifications.ts'
 import { paths } from '../lib/routes.ts'
 import type { ProductWithNames } from '../types/product.ts'
-import Dropdown from './Dropdown.tsx'
 import ExpiryInfo from './ExpiryInfo.tsx'
-import { BellIcon } from './icons.tsx'
 import LoadError from './LoadError.tsx'
+
+const icons = {
+  expired: { Icon: CalendarX, className: 'bg-destructive/10 text-destructive' },
+  soon: { Icon: CalendarClock, className: 'bg-warning/20 text-foreground' },
+  'out-of-stock': { Icon: PackageX, className: 'bg-muted text-primary' },
+}
 
 interface NotificationsMenuProps {
   products: LoadState<ProductWithNames[]>
@@ -14,70 +23,105 @@ interface NotificationsMenuProps {
 }
 
 function NotificationsMenu({ products, onRetry }: NotificationsMenuProps) {
+  const { pathname } = useLocation()
+  const [isOpen, setIsOpen] = useState(false)
+  // After following a link the focus belongs to the new page, not to the bell.
+  const isLeaving = useRef(false)
+
   const notifications =
     products.status === 'ready' ? getNotifications(products.data) : []
   const count = notifications.length
 
   return (
-    <Dropdown
-      label={count > 0 ? `Notificaciones (${count})` : 'Notificaciones'}
-      title="Notificaciones"
-      icon={
-        <>
-          <BellIcon />
-          {count > 0 && (
-            <span
-              aria-hidden="true"
-              className="absolute top-0 right-0 min-w-5 rounded-full bg-primary px-1 text-center text-xs leading-5 font-semibold text-white"
-            >
-              {count > 99 ? '99+' : count}
-            </span>
-          )}
-        </>
-      }
+    <Popover
+      open={isOpen}
+      onOpenChange={(nextOpen) => {
+        if (nextOpen) isLeaving.current = false
+        setIsOpen(nextOpen)
+      }}
     >
-      {(close) => (
-        <>
-          <h2 className="font-semibold text-primary">Notificaciones</h2>
+      <PopoverTrigger
+        aria-label={count > 0 ? `Notificaciones (${count})` : 'Notificaciones'}
+        render={<Button variant="ghost" size="icon" className="relative text-primary" />}
+      >
+        <Bell aria-hidden="true" className="size-5" />
+        {count > 0 && (
+          <span
+            aria-hidden="true"
+            className="absolute top-0 right-0 min-w-5 rounded-full bg-primary px-1 text-center text-xs leading-5 font-semibold text-primary-foreground ring-2 ring-card"
+          >
+            {count > 99 ? '99+' : count}
+          </span>
+        )}
+      </PopoverTrigger>
 
-          {products.status === 'loading' && <p role="status">Cargando…</p>}
+      <PopoverContent
+        align="end"
+        sideOffset={8}
+        aria-label="Notificaciones"
+        finalFocus={() => !isLeaving.current}
+        className="max-h-[min(70dvh,var(--available-height))] w-88 max-w-[calc(100vw-1.5rem)] gap-3 overflow-y-auto p-3"
+      >
+        <h2 className="px-1 text-lg font-semibold">Notificaciones</h2>
 
-          {products.status === 'error' && (
-            <LoadError
-              message="No se pudieron cargar las notificaciones."
-              onRetry={onRetry}
-            />
-          )}
+        {products.status === 'loading' && (
+          <div role="status" className="flex flex-col gap-2">
+            <span className="sr-only">Cargando…</span>
+            <Skeleton className="h-16" />
+            <Skeleton className="h-16" />
+          </div>
+        )}
 
-          {products.status === 'ready' && count === 0 && (
-            <p>No tienes notificaciones.</p>
-          )}
+        {products.status === 'error' && (
+          <LoadError message="No se pudieron cargar las notificaciones." onRetry={onRetry} />
+        )}
 
-          {count > 0 && (
-            <ul className="flex flex-col gap-2">
-              {notifications.map((notification) => (
+        {products.status === 'ready' && count === 0 && (
+          <p className="flex flex-col items-center gap-2 py-6 text-muted-foreground">
+            <BellOff aria-hidden="true" className="size-6" />
+            No tienes notificaciones.
+          </p>
+        )}
+
+        {count > 0 && (
+          <ul className="flex flex-col gap-1">
+            {notifications.map((notification) => {
+              const { Icon, className } = icons[notification.kind]
+              const to = paths.product(notification.product.id)
+
+              return (
                 <li key={notification.id}>
                   <Link
-                    to={paths.product(notification.product.id)}
-                    onClick={close}
-                    className="flex w-full flex-col gap-1 rounded-lg border border-secondary p-2 text-left"
+                    to={to}
+                    onClick={() => {
+                      isLeaving.current = to !== pathname
+                      setIsOpen(false)
+                    }}
+                    className="flex w-full items-start gap-3 rounded-lg p-2 text-left hover:bg-muted"
                   >
-                    <span className="font-semibold break-words">
-                      {notification.product.name}
+                    <span
+                      className={`flex size-10 shrink-0 items-center justify-center rounded-full ${className}`}
+                    >
+                      <Icon aria-hidden="true" className="size-5" />
                     </span>
-                    {notification.kind === 'out-of-stock' ? (
-                      <span className="text-sm">Sin stock</span>
-                    ) : (
-                      <ExpiryInfo date={notification.date} />
-                    )}
+                    <span className="flex min-w-0 flex-col gap-1">
+                      <span className="font-semibold break-words">
+                        {notification.product.name}
+                      </span>
+                      {notification.kind === 'out-of-stock' ? (
+                        <span className="text-sm text-muted-foreground">Sin stock</span>
+                      ) : (
+                        <ExpiryInfo date={notification.date} />
+                      )}
+                    </span>
                   </Link>
                 </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-    </Dropdown>
+              )
+            })}
+          </ul>
+        )}
+      </PopoverContent>
+    </Popover>
   )
 }
 

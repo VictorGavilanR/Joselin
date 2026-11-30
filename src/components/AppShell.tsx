@@ -1,20 +1,34 @@
-import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react'
+import {
+  House,
+  LogOut,
+  Menu,
+  Package,
+  PackagePlus,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  X,
+} from 'lucide-react'
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Link, matchPath, useLocation } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
+import { cn } from '@/lib/utils'
 import { paths } from '../lib/routes.ts'
-import { iconButtonClass, inputClass, secondaryButtonClass } from './classNames.ts'
-import Dropdown from './Dropdown.tsx'
-import { CloseIcon, MenuIcon, ProfileIcon } from './icons.tsx'
+import Logo from './Logo.tsx'
+import ProfileMenu from './ProfileMenu.tsx'
 
 // Matches Tailwind's `md`, where the sidebar becomes persistent.
 const DESKTOP_QUERY = '(min-width: 48rem)'
 
 const navLinkClass =
-  'flex h-12 items-center rounded-lg px-3 font-semibold text-primary aria-[current]:bg-soft'
+  'flex h-12 items-center gap-3 rounded-lg px-3 font-semibold text-primary transition-colors hover:bg-muted aria-[current]:bg-primary aria-[current]:text-primary-foreground'
 
 interface SidebarProps {
   isSigningOut: boolean
-  /** Called when a link is followed. */
-  onNavigate?: () => void
+  /** Called when a link is followed, with its address. */
+  onNavigate?: (to: string) => void
   onSignOut: () => void
 }
 
@@ -29,35 +43,46 @@ function Sidebar({ isSigningOut, onNavigate, onSignOut }: SidebarProps) {
       ? 'true'
       : undefined)
 
-  const link = (to: string, label: string, ariaCurrent: 'page' | 'true' | undefined) => (
-    <Link to={to} aria-current={ariaCurrent} onClick={onNavigate} className={navLinkClass}>
+  const link = (
+    to: string,
+    label: string,
+    Icon: typeof House,
+    ariaCurrent: 'page' | 'true' | undefined,
+  ) => (
+    <Link
+      to={to}
+      aria-current={ariaCurrent}
+      onClick={() => onNavigate?.(to)}
+      className={navLinkClass}
+    >
+      <Icon aria-hidden="true" className="size-5 shrink-0" />
       {label}
     </Link>
   )
 
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4">
-      <p className="text-3xl font-semibold text-primary">Joselin</p>
-      <nav aria-label="Principal" className="flex flex-1 flex-col gap-2">
-        {link(paths.home, 'Inicio', current(paths.home))}
-        <div>
-          <p id={groupId} className="px-3 py-2 text-sm font-medium">
+    <div className="flex h-full flex-col gap-5 overflow-y-auto p-4">
+      <p className="flex shrink-0 justify-center">
+        <Logo className="h-auto w-40" />
+      </p>
+      <nav aria-label="Principal" className="flex flex-1 flex-col gap-4">
+        {link(paths.home, 'Inicio', House, current(paths.home))}
+        <div className="border-t pt-3">
+          <p id={groupId} className="px-3 pb-2 text-sm font-medium text-muted-foreground">
             Inventario
           </p>
-          <ul aria-labelledby={groupId} className="flex flex-col gap-1 pl-3">
-            <li>{link(paths.products, 'Productos', productsCurrent)}</li>
-            <li>{link(paths.newProduct, 'Añadir producto', current(paths.newProduct))}</li>
+          <ul aria-labelledby={groupId} className="flex flex-col gap-1">
+            <li>{link(paths.products, 'Productos', Package, productsCurrent)}</li>
+            <li>
+              {link(paths.newProduct, 'Añadir producto', PackagePlus, current(paths.newProduct))}
+            </li>
           </ul>
         </div>
       </nav>
-      <button
-        type="button"
-        onClick={onSignOut}
-        disabled={isSigningOut}
-        className={`${secondaryButtonClass} shrink-0`}
-      >
+      <Button variant="outline" onClick={onSignOut} disabled={isSigningOut} className="shrink-0">
+        <LogOut aria-hidden="true" />
         {isSigningOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
-      </button>
+      </Button>
     </div>
   )
 }
@@ -82,15 +107,21 @@ function AppShell({
   onSignOut,
 }: AppShellProps) {
   const { pathname } = useLocation()
-  // A modal dialog traps the focus, closes with Escape and gives the focus back.
-  const drawerRef = useRef<HTMLDialogElement>(null)
-  const closeDrawer = () => drawerRef.current?.close()
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+  // The persistent sidebar of wide screens can be hidden to gain room.
+  const [isSidebarShown, setIsSidebarShown] = useState(true)
+  const sidebarId = useId()
+  // After following a link the focus belongs to the new page, not to the button.
+  const isLeaving = useRef(false)
+  // Signing out waits for the drawer to close, so that the dialog it may open
+  // keeps the focus.
+  const isSignOutPending = useRef(false)
 
   // An open drawer would keep blocking the page after widening the window.
   useEffect(() => {
     const desktop = window.matchMedia(DESKTOP_QUERY)
     const handleChange = () => {
-      if (desktop.matches) drawerRef.current?.close()
+      if (desktop.matches) setIsDrawerOpen(false)
     }
 
     desktop.addEventListener('change', handleChange)
@@ -98,103 +129,132 @@ function AppShell({
   }, [])
 
   // The browser's back button changes the page under an open drawer.
-  useEffect(() => {
-    drawerRef.current?.close()
-  }, [pathname])
+  const [drawerPath, setDrawerPath] = useState(pathname)
+  if (drawerPath !== pathname) {
+    setDrawerPath(pathname)
+    setIsDrawerOpen(false)
+  }
 
   return (
     <div className="flex min-h-svh">
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 border-r border-secondary bg-white md:block">
+      <aside
+        id={sidebarId}
+        className={cn(
+          'sticky top-0 hidden h-dvh w-64 shrink-0 border-r bg-card',
+          isSidebarShown && 'md:block',
+        )}
+      >
         <Sidebar isSigningOut={isSigningOut} onSignOut={onSignOut} />
       </aside>
 
-      <dialog
-        ref={drawerRef}
-        aria-label="Menú"
-        // Only a click on the backdrop targets the dialog itself.
-        onClick={(event) => {
-          if (event.target === event.currentTarget) closeDrawer()
-        }}
-        className="h-dvh max-h-none w-64 max-w-[80vw] bg-white text-foreground backdrop:bg-foreground/50"
-      >
-        <div className="relative h-full">
-          <Sidebar
-            isSigningOut={isSigningOut}
-            onNavigate={closeDrawer}
-            onSignOut={() => {
-              closeDrawer()
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-10 flex h-16 items-center gap-1 border-b bg-card px-2 sm:gap-2 sm:px-4 md:px-8">
+          <Sheet
+            open={isDrawerOpen}
+            onOpenChange={(nextOpen) => {
+              if (nextOpen) isLeaving.current = false
+              setIsDrawerOpen(nextOpen)
+            }}
+            onOpenChangeComplete={(open) => {
+              if (open || !isSignOutPending.current) return
+              isSignOutPending.current = false
               onSignOut()
             }}
-          />
-          {/* Last in the markup, so the focus starts on the first option. */}
-          <button
-            type="button"
-            aria-label="Cerrar menú"
-            onClick={closeDrawer}
-            className={`${iconButtonClass} absolute top-3 right-2`}
           >
-            <CloseIcon />
-          </button>
-        </div>
-      </dialog>
+            <SheetTrigger
+              aria-label="Abrir menú"
+              render={<Button variant="ghost" size="icon" className="text-primary md:hidden" />}
+            >
+              <Menu aria-hidden="true" className="size-6" />
+            </SheetTrigger>
+            <SheetContent
+              side="left"
+              aria-label="Menú"
+              showCloseButton={false}
+              finalFocus={() => !isLeaving.current}
+              className="gap-0 data-[side=left]:w-72 data-[side=left]:max-w-[85vw]"
+            >
+              <Sidebar
+                isSigningOut={isSigningOut}
+                onNavigate={(to) => {
+                  isLeaving.current = to !== pathname
+                  setIsDrawerOpen(false)
+                }}
+                onSignOut={() => {
+                  isSignOutPending.current = true
+                  setIsDrawerOpen(false)
+                }}
+              />
+              {/* Last in the markup, so the focus starts on the first option. */}
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Cerrar menú"
+                onClick={() => setIsDrawerOpen(false)}
+                className="absolute top-3 right-2 text-primary"
+              >
+                <X aria-hidden="true" className="size-6" />
+              </Button>
+            </SheetContent>
+          </Sheet>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-secondary bg-white px-3 py-2">
-          <button
-            type="button"
-            aria-label="Abrir menú"
-            aria-haspopup="dialog"
-            onClick={() => drawerRef.current?.showModal()}
-            className={`${iconButtonClass} md:hidden`}
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={isSidebarShown ? 'Esconder menú' : 'Mostrar menú'}
+            aria-expanded={isSidebarShown}
+            aria-controls={sidebarId}
+            onClick={() => setIsSidebarShown((shown) => !shown)}
+            className="hidden text-primary md:inline-flex"
           >
-            <MenuIcon />
-          </button>
+            {isSidebarShown ? (
+              <PanelLeftClose aria-hidden="true" className="size-6" />
+            ) : (
+              <PanelLeftOpen aria-hidden="true" className="size-6" />
+            )}
+          </Button>
 
           <div className="min-w-0 flex-1">
-            {search && (
-              <input
-                type="search"
-                aria-label="Buscar producto por nombre"
-                placeholder="Buscar"
-                value={search.value}
-                onChange={(event) => search.onChange(event.target.value)}
-                className={`${inputClass} max-w-md`}
+            {search ? (
+              <div className="relative max-w-md">
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  type="search"
+                  aria-label="Buscar producto por nombre"
+                  placeholder="Buscar"
+                  value={search.value}
+                  onChange={(event) => search.onChange(event.target.value)}
+                  className="h-11 rounded-full bg-background pl-11"
+                />
+              </div>
+            ) : (
+              <Logo
+                variant="emblem"
+                // With the sidebar in view, its logo is enough.
+                className={cn('h-11 w-auto', isSidebarShown && 'md:hidden')}
               />
             )}
           </div>
 
           {notifications}
 
-          <Dropdown
+          <ProfileMenu
+            // Closes the panel when the page changes.
             key={`profile ${pathname}`}
-            label="Perfil"
-            title="Perfil"
-            icon={<ProfileIcon />}
-          >
-            {(close) => (
-              <>
-                <p className="break-all">{email}</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    close()
-                    onSignOut()
-                  }}
-                  disabled={isSigningOut}
-                  className={secondaryButtonClass}
-                >
-                  {isSigningOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
-                </button>
-              </>
-            )}
-          </Dropdown>
+            email={email}
+            isSigningOut={isSigningOut}
+            onSignOut={onSignOut}
+          />
         </header>
 
         <main
           ref={mainRef}
           // Receives the focus when the view changes.
           tabIndex={-1}
-          className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 p-4 focus:outline-none"
+          className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 p-4 pb-10 focus:outline-none md:gap-6 md:p-8"
         >
           {children}
         </main>

@@ -1,14 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
+import { CircleAlert } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import {
-  errorBoxClass,
-  inputClass,
-  primaryButtonClass,
-} from '../components/classNames.ts'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { errorProps } from '../components/errorProps.ts'
 import Field from '../components/Field.tsx'
+import Logo from '../components/Logo.tsx'
 import { loginSchema, type LoginValues } from '../lib/loginSchema.ts'
 import { supabase } from '../lib/supabase.ts'
 
@@ -63,55 +63,56 @@ function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center p-4">
-      <form
-        onSubmit={(event) => handleSubmit(signIn)(event)}
-        noValidate
-        className="flex w-full max-w-sm flex-col gap-4"
-      >
-        <h1 className="text-center text-3xl font-semibold text-primary">Joselin</h1>
+    <main className="flex min-h-svh flex-col lg:flex-row">
+      <div className="flex items-center justify-center px-4 pt-8 pb-5 lg:flex-1 lg:bg-muted lg:py-8">
+        <h1>
+          <Logo className="h-auto w-56 lg:w-80" />
+        </h1>
+      </div>
 
-        <Field id="email" label="Correo" error={errors.email?.message}>
-          <input
-            id="email"
-            type="email"
-            autoComplete="username"
-            autoCapitalize="none"
-            required
-            disabled={isSubmitting}
-            className={inputClass}
-            {...register('email')}
-            {...errorProps('email', errors.email?.message)}
-          />
-        </Field>
-
-        <Field id="password" label="Contraseña" error={errors.password?.message}>
-          <input
-            id="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            disabled={isSubmitting}
-            className={inputClass}
-            {...register('password')}
-            {...errorProps('password', errors.password?.message)}
-          />
-        </Field>
-
-        {errorMessage && (
-          <p role="alert" className={errorBoxClass}>
-            {errorMessage}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className={primaryButtonClass}
+      <div className="flex flex-col items-center px-4 pb-10 lg:flex-1 lg:justify-center lg:pt-10">
+        <form
+          onSubmit={(event) => handleSubmit(signIn)(event)}
+          noValidate
+          className="flex w-full max-w-sm flex-col gap-5 rounded-2xl border bg-card p-6 shadow-lg"
         >
-          {isSubmitting ? 'Entrando…' : 'Entrar'}
-        </button>
-      </form>
+          <Field id="email" label="Correo" error={errors.email?.message}>
+            <Input
+              id="email"
+              type="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              required
+              disabled={isSubmitting}
+              {...register('email')}
+              {...errorProps('email', errors.email?.message)}
+            />
+          </Field>
+
+          <Field id="password" label="Contraseña" error={errors.password?.message}>
+            <Input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              disabled={isSubmitting}
+              {...register('password')}
+              {...errorProps('password', errors.password?.message)}
+            />
+          </Field>
+
+          {errorMessage && (
+            <Alert variant="destructive">
+              <CircleAlert aria-hidden="true" />
+              <AlertDescription>{errorMessage}</AlertDescription>
+            </Alert>
+          )}
+
+          <Button type="submit" size="lg" disabled={isSubmitting}>
+            {isSubmitting ? 'Entrando…' : 'Entrar'}
+          </Button>
+        </form>
+      </div>
     </main>
   )
 }

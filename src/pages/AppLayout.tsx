@@ -26,7 +26,9 @@ function AppLayout() {
   const [isSigningOut, setIsSigningOut] = useState(false)
   const formRef = useRef<ProductFormHandle>(null)
   const mainRef = useRef<HTMLElement>(null)
-  const discardDialogRef = useRef<HTMLDialogElement>(null)
+  const [isAskingToDiscard, setIsAskingToDiscard] = useState(false)
+  // A second click while the dialog is closing must not answer again.
+  const isAwaitingAnswer = useRef(false)
   const previousPath = useRef(pathname)
 
   const leaveStatus = () => formRef.current?.getLeaveStatus() ?? 'clean'
@@ -42,12 +44,8 @@ function AppLayout() {
   }
 
   function askToDiscard() {
-    const dialog = discardDialogRef.current
-    if (!dialog) return
-
-    // Escape leaves the value as it is, so it must start empty.
-    dialog.returnValue = ''
-    if (!dialog.open) dialog.showModal()
+    isAwaitingAnswer.current = true
+    setIsAskingToDiscard(true)
   }
 
   useEffect(() => {
@@ -101,6 +99,10 @@ function AppLayout() {
 
   /** The dialog was opened by a blocked navigation or else by signing out. */
   function handleDiscardAnswer(discard: boolean) {
+    if (!isAwaitingAnswer.current) return
+    isAwaitingAnswer.current = false
+    setIsAskingToDiscard(false)
+
     if (blocker.state === 'blocked') {
       if (discard) blocker.proceed()
       else blocker.reset()
@@ -131,7 +133,7 @@ function AppLayout() {
         <Outlet context={context} />
       </AppShell>
 
-      <DiscardDialog ref={discardDialogRef} onAnswer={handleDiscardAnswer} />
+      <DiscardDialog open={isAskingToDiscard} onAnswer={handleDiscardAnswer} />
     </>
   )
 }

@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { secondaryLinkClass } from '../components/classNames.ts'
+import { useLocation, useNavigate, useParams } from 'react-router'
+import { Skeleton } from '@/components/ui/skeleton'
 import LoadError from '../components/LoadError.tsx'
+import NotFoundState from '../components/NotFoundState.tsx'
 import { useLayoutData } from '../hooks/useLayoutData.ts'
 import { FROM_LIST, paths } from '../lib/routes.ts'
 import type { ProductWithNames } from '../types/product.ts'
@@ -60,20 +61,27 @@ function EditProduct({ id }: { id: string }) {
     )
   }
 
-  if (state.status === 'loading') return <p role="status">Cargando producto…</p>
+  if (state.status === 'loading') {
+    return (
+      <div role="status" className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+        <span className="sr-only">Cargando producto…</span>
+        <Skeleton className="h-9 w-56" />
+        <Skeleton className="h-96 rounded-xl" />
+      </div>
+    )
+  }
 
   if (state.status === 'error') {
     return <LoadError message="No se pudo cargar el producto." onRetry={products.retry} />
   }
 
   return (
-    <>
-      <h1 className="text-2xl font-semibold text-primary">Producto no encontrado</h1>
-      <p>Este producto no existe o ya no está activo.</p>
-      <Link to={paths.products} className={secondaryLinkClass}>
-        Ir a Productos
-      </Link>
-    </>
+    <NotFoundState
+      title="Producto no encontrado"
+      message="Este producto no existe o ya no está activo."
+      to={paths.products}
+      action="Ir a Productos"
+    />
   )
 }
 

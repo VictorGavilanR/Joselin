@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
 import { Controller, type UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
+import { Input } from '@/components/ui/input'
 import { isIncompleteDate } from '../lib/date.ts'
 import type { BatchFormData, BatchFormValues } from '../lib/stockSchema.ts'
 import type { BatchStock } from '../types/product.ts'
-import { inputClass } from './classNames.ts'
 import { errorProps } from './errorProps.ts'
 import Field from './Field.tsx'
 import QuantityInput from './QuantityInput.tsx'
@@ -62,10 +62,9 @@ function BatchForm({ idPrefix, form, disabled, onSubmit, children }: BatchFormPr
           label="Fecha de vencimiento (opcional)"
           error={errors.expiry_date?.message}
         >
-          <input
+          <Input
             id={dateId}
             type="date"
-            className={inputClass}
             {...register('expiry_date')}
             {...errorProps(dateId, errors.expiry_date?.message)}
           />

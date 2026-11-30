@@ -1,7 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { PackageOpen, Pencil, Plus } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useLoad } from '../hooks/useLoad.ts'
 import {
   addStockSchema,
@@ -13,7 +18,6 @@ import { addBatch, listBatches, updateBatch } from '../services/batches.ts'
 import type { SaveResult } from '../services/saveResult.ts'
 import type { BatchStock, ProductBatch } from '../types/product.ts'
 import BatchForm from './BatchForm.tsx'
-import { inputClass, primaryButtonClass, secondaryButtonClass } from './classNames.ts'
 import ExpiryInfo from './ExpiryInfo.tsx'
 import Field from './Field.tsx'
 import LoadError from './LoadError.tsx'
@@ -73,13 +77,15 @@ function CorrectionForm({
       disabled={disabled}
       onSubmit={onSubmit}
     >
-      <p className="text-sm">Con cantidad 0, este lote deja de mostrarse.</p>
-      <button type="submit" className={primaryButtonClass}>
-        Guardar corrección
-      </button>
-      <button type="button" onClick={onCancel} className={secondaryButtonClass}>
-        Cancelar
-      </button>
+      <p className="text-sm text-muted-foreground">
+        Con cantidad 0, este lote deja de mostrarse.
+      </p>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button type="submit">Guardar corrección</Button>
+        <Button variant="outline" onClick={onCancel}>
+          Cancelar
+        </Button>
+      </div>
     </BatchForm>
   )
 }
@@ -189,98 +195,118 @@ function StockBatches({
     state.status === 'ready' ? state.data.filter((batch) => batch.quantity > 0) : []
 
   return (
-    <section aria-labelledby="stock-title" className="flex flex-col gap-4">
-      <div>
-        <h2 id="stock-title" className="text-xl font-semibold text-primary">
+    <section aria-labelledby="stock-title" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <h2 id="stock-title" className="font-heading text-xl font-semibold">
           Stock
         </h2>
-        <p className="text-sm">Los cambios de stock se guardan con sus propios botones.</p>
+        <p className="text-sm text-muted-foreground">
+          Los cambios de stock se guardan con sus propios botones.
+        </p>
       </div>
 
-      {state.status === 'loading' && <p role="status">Cargando stock…</p>}
+      <Card>
+        <CardContent className="gap-5">
+          {state.status === 'loading' && (
+            <div role="status" className="flex flex-col gap-3">
+              <span className="sr-only">Cargando stock…</span>
+              <Skeleton className="h-12" />
+              <Skeleton className="h-24" />
+            </div>
+          )}
 
-      {state.status === 'error' && (
-        <LoadError message="No se pudo cargar el stock." onRetry={retry} />
-      )}
+          {state.status === 'error' && (
+            <LoadError message="No se pudo cargar el stock." onRetry={retry} />
+          )}
 
-      {state.status === 'ready' && (
-        <>
-          <Field id="total_quantity" label="Cantidad total">
-            <input
-              id="total_quantity"
-              readOnly
-              value={batches.reduce((total, batch) => total + batch.quantity, 0)}
-              className={inputClass}
-            />
-          </Field>
+          {state.status === 'ready' && (
+            <>
+              <Field id="total_quantity" label="Cantidad total">
+                <Input
+                  id="total_quantity"
+                  readOnly
+                  value={batches.reduce((total, batch) => total + batch.quantity, 0)}
+                  className="border-border bg-muted text-xl font-semibold tabular-nums"
+                />
+              </Field>
 
-          {batches.length === 0 ? (
-            <p>Este producto no tiene unidades.</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {batches.map((batch) => (
-                <li
-                  key={batch.id}
-                  className="flex flex-col gap-3 rounded-lg border border-secondary bg-white p-3"
-                >
-                  <div className="flex flex-col">
-                    <span className="font-semibold">Cantidad: {batch.quantity}</span>
-                    {batch.expiry_date ? (
-                      <ExpiryInfo date={batch.expiry_date} />
-                    ) : (
-                      <span className="text-sm">Sin fecha de vencimiento</span>
-                    )}
-                  </div>
-
-                  {editingId === batch.id ? (
-                    <CorrectionForm
-                      batch={batch}
-                      disabled={isSaving}
-                      onSubmit={(stock) => correct(batch.id, stock)}
-                      onCancel={() => setEditingId(null)}
-                      onDirtyChange={setIsCorrectionDirty}
-                    />
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setEditingId(batch.id)}
-                      // One correction at a time, so no typed change is discarded.
-                      disabled={isSaving || editingId !== null}
-                      className={secondaryButtonClass}
+              {batches.length === 0 ? (
+                <p className="flex items-center gap-3 rounded-lg border border-dashed border-secondary p-4 text-muted-foreground">
+                  <PackageOpen aria-hidden="true" className="size-5 shrink-0" />
+                  Este producto no tiene unidades.
+                </p>
+              ) : (
+                <ul className="flex flex-col divide-y rounded-lg border">
+                  {batches.map((batch) => (
+                    <li
+                      key={batch.id}
+                      className="flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
                     >
-                      Corregir lote
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
+                      <div className="flex flex-col gap-1">
+                        <span className="font-semibold tabular-nums">
+                          Cantidad: {batch.quantity}
+                        </span>
+                        {batch.expiry_date ? (
+                          <ExpiryInfo date={batch.expiry_date} />
+                        ) : (
+                          <span className="text-sm text-muted-foreground">
+                            Sin fecha de vencimiento
+                          </span>
+                        )}
+                      </div>
 
-      <div className="flex flex-col gap-3 rounded-lg bg-soft p-3">
-        <h3 className="font-semibold">Agregar stock</h3>
-        <BatchForm
-          idPrefix="add-stock"
-          form={addForm}
-          // Reloading after an add would discard an open correction.
-          disabled={isSaving || editingId !== null}
-          onSubmit={add}
-        >
-          <button type="submit" className={primaryButtonClass}>
-            {isSaving ? 'Guardando…' : 'Agregar stock'}
-          </button>
-          {isDirty && (
-            <button
-              type="button"
-              onClick={() => addForm.reset()}
-              className={secondaryButtonClass}
-            >
-              Descartar
-            </button>
+                      {editingId === batch.id ? (
+                        <div className="rounded-lg bg-muted p-4 sm:w-full">
+                          <CorrectionForm
+                            batch={batch}
+                            disabled={isSaving}
+                            onSubmit={(stock) => correct(batch.id, stock)}
+                            onCancel={() => setEditingId(null)}
+                            onDirtyChange={setIsCorrectionDirty}
+                          />
+                        </div>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          onClick={() => setEditingId(batch.id)}
+                          // One correction at a time, so no typed change is discarded.
+                          disabled={isSaving || editingId !== null}
+                        >
+                          <Pencil aria-hidden="true" />
+                          Corregir lote
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
           )}
-        </BatchForm>
-      </div>
+
+          <div className="flex flex-col gap-4 rounded-lg bg-muted p-4">
+            <h3 className="text-lg font-semibold">Agregar stock</h3>
+            <BatchForm
+              idPrefix="add-stock"
+              form={addForm}
+              // Reloading after an add would discard an open correction.
+              disabled={isSaving || editingId !== null}
+              onSubmit={add}
+            >
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button type="submit">
+                  <Plus aria-hidden="true" />
+                  {isSaving ? 'Guardando…' : 'Agregar stock'}
+                </Button>
+                {isDirty && (
+                  <Button variant="outline" onClick={() => addForm.reset()}>
+                    Descartar
+                  </Button>
+                )}
+              </div>
+            </BatchForm>
+          </div>
+        </CardContent>
+      </Card>
     </section>
   )
 }

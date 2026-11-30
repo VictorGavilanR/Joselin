@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { ArrowLeft } from 'lucide-react'
 import {
   useCallback,
   useEffect,
@@ -9,15 +10,17 @@ import {
 } from 'react'
 import { Controller, useForm, type FieldErrors } from 'react-hook-form'
 import { toast } from 'sonner'
-import {
-  inputClass,
-  primaryButtonClass,
-  secondaryButtonClass,
-} from '../components/classNames.ts'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Textarea } from '@/components/ui/textarea'
 import { errorProps } from '../components/errorProps.ts'
 import Field from '../components/Field.tsx'
 import LoadError from '../components/LoadError.tsx'
 import OfflineNotice from '../components/OfflineNotice.tsx'
+import PageHeader from '../components/PageHeader.tsx'
 import QuantityInput from '../components/QuantityInput.tsx'
 import { OFFLINE_ERROR, showUnconfirmedError } from '../components/saveFeedback.ts'
 import StockBatches, { type StockStatus } from '../components/StockBatches.tsx'
@@ -218,14 +221,19 @@ function ProductFormPage({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold text-primary">
-        {product ? 'Editar producto' : 'Nuevo producto'}
-      </h1>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+      <PageHeader title={product ? 'Editar producto' : 'Nuevo producto'} />
 
       <OfflineNotice />
 
-      {options.state.status === 'loading' && <p role="status">Cargando formulario…</p>}
+      {options.state.status === 'loading' && (
+        <div role="status" className="flex flex-col gap-4">
+          <span className="sr-only">Cargando formulario…</span>
+          {[0, 1, 2, 3].map((row) => (
+            <Skeleton key={row} className="h-16" />
+          ))}
+        </div>
+      )}
 
       {options.state.status === 'error' && (
         <LoadError
@@ -235,143 +243,162 @@ function ProductFormPage({
       )}
 
       {options.state.status === 'ready' && (
-        <form
-          onSubmit={(event) => handleSubmit(save, focusFirstError)(event)}
-          noValidate
-        >
-          <fieldset disabled={isSaving} className="flex min-w-0 flex-col gap-4">
-            <Field id="name" label="Nombre" error={errors.name?.message}>
-              <input
-                id="name"
-                required
-                className={inputClass}
-                {...register('name')}
-                {...errorProps('name', errors.name?.message)}
-              />
-            </Field>
-
-            <Field id="brand_id" label="Marca" error={errors.brand_id?.message}>
-              <select
-                id="brand_id"
-                required
-                className={inputClass}
-                {...register('brand_id')}
-                {...errorProps('brand_id', errors.brand_id?.message)}
+        <Card className="@container">
+          <CardContent>
+            <form
+              onSubmit={(event) => handleSubmit(save, focusFirstError)(event)}
+              noValidate
+            >
+              <fieldset
+                disabled={isSaving}
+                className="grid min-w-0 grid-cols-1 items-start gap-5 @md:grid-cols-2"
               >
-                <option value="">Elige una marca</option>
-                {options.state.data.brands.map((brand) => (
-                  <option key={brand.id} value={brand.id}>
-                    {brand.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-
-            <Field id="category_id" label="Categoría (opcional)">
-              <select id="category_id" className={inputClass} {...register('category_id')}>
-                <option value="">Sin categoría</option>
-                {options.state.data.categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-
-            <Field id="sale_price" label="Precio de venta" error={errors.sale_price?.message}>
-              <Controller
-                control={control}
-                name="sale_price"
-                render={({ field }) => (
-                  <input
-                    id="sale_price"
-                    inputMode="numeric"
-                    required
-                    name={field.name}
-                    ref={field.ref}
-                    onBlur={field.onBlur}
-                    value={formatPriceInput(field.value)}
-                    onChange={(event) => field.onChange(toPriceDigits(event.target.value))}
-                    placeholder="$0"
-                    className={inputClass}
-                    {...errorProps('sale_price', errors.sale_price?.message)}
-                  />
-                )}
-              />
-            </Field>
-
-            <Field id="purchase_price" label="Precio de compra (opcional)" error={errors.purchase_price?.message}>
-              <Controller
-                control={control}
-                name="purchase_price"
-                render={({ field }) => (
-                  <input
-                    id="purchase_price"
-                    inputMode="numeric"
-                    name={field.name}
-                    ref={field.ref}
-                    onBlur={field.onBlur}
-                    value={formatPriceInput(field.value)}
-                    onChange={(event) => field.onChange(toPriceDigits(event.target.value))}
-                    placeholder="$0"
-                    className={inputClass}
-                    {...errorProps('purchase_price', errors.purchase_price?.message)}
-                  />
-                )}
-              />
-            </Field>
-
-            {!product && (
-              <>
                 <Field
-                  id="stock_quantity"
-                  label="Cantidad"
-                  error={errors.stock_quantity?.message}
+                  id="name"
+                  label="Nombre"
+                  error={errors.name?.message}
+                  className="@md:col-span-2"
+                >
+                  <Input
+                    id="name"
+                    required
+                    {...register('name')}
+                    {...errorProps('name', errors.name?.message)}
+                  />
+                </Field>
+
+                <Field id="brand_id" label="Marca" error={errors.brand_id?.message}>
+                  <NativeSelect
+                    id="brand_id"
+                    className="w-full"
+                    required
+                    {...register('brand_id')}
+                    {...errorProps('brand_id', errors.brand_id?.message)}
+                  >
+                    <NativeSelectOption value="">Elige una marca</NativeSelectOption>
+                    {options.state.data.brands.map((brand) => (
+                      <NativeSelectOption key={brand.id} value={brand.id}>
+                        {brand.name}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </Field>
+
+                <Field id="category_id" label="Categoría (opcional)">
+                  <NativeSelect id="category_id" className="w-full" {...register('category_id')}>
+                    <NativeSelectOption value="">Sin categoría</NativeSelectOption>
+                    {options.state.data.categories.map((category) => (
+                      <NativeSelectOption key={category.id} value={category.id}>
+                        {category.name}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </Field>
+
+                <Field
+                  id="sale_price"
+                  label="Precio de venta"
+                  error={errors.sale_price?.message}
                 >
                   <Controller
                     control={control}
-                    name="stock_quantity"
+                    name="sale_price"
                     render={({ field }) => (
-                      <QuantityInput
-                        {...field}
-                        id="stock_quantity"
-                        placeholder="Si la dejas vacía se guarda 0"
-                        {...errorProps('stock_quantity', errors.stock_quantity?.message)}
+                      <Input
+                        id="sale_price"
+                        inputMode="numeric"
+                        required
+                        name={field.name}
+                        ref={field.ref}
+                        onBlur={field.onBlur}
+                        value={formatPriceInput(field.value)}
+                        onChange={(event) => field.onChange(toPriceDigits(event.target.value))}
+                        placeholder="$0"
+                        {...errorProps('sale_price', errors.sale_price?.message)}
                       />
                     )}
                   />
                 </Field>
 
                 <Field
-                  id="expiry_date"
-                  label="Fecha de vencimiento (opcional)"
-                  error={errors.expiry_date?.message}
+                  id="purchase_price"
+                  label="Precio de compra (opcional)"
+                  error={errors.purchase_price?.message}
                 >
-                  <input
-                    id="expiry_date"
-                    type="date"
-                    className={inputClass}
-                    {...register('expiry_date')}
-                    {...errorProps('expiry_date', errors.expiry_date?.message)}
+                  <Controller
+                    control={control}
+                    name="purchase_price"
+                    render={({ field }) => (
+                      <Input
+                        id="purchase_price"
+                        inputMode="numeric"
+                        name={field.name}
+                        ref={field.ref}
+                        onBlur={field.onBlur}
+                        value={formatPriceInput(field.value)}
+                        onChange={(event) => field.onChange(toPriceDigits(event.target.value))}
+                        placeholder="$0"
+                        {...errorProps('purchase_price', errors.purchase_price?.message)}
+                      />
+                    )}
                   />
                 </Field>
-              </>
-            )}
 
-            <Field id="description" label="Descripción (opcional)">
-              <textarea
-                id="description"
-                rows={3}
-                className={`${inputClass} h-auto! py-2`}
-                {...register('description')}
-              />
-            </Field>
+                {!product && (
+                  <>
+                    <Field
+                      id="stock_quantity"
+                      label="Cantidad"
+                      error={errors.stock_quantity?.message}
+                    >
+                      <Controller
+                        control={control}
+                        name="stock_quantity"
+                        render={({ field }) => (
+                          <QuantityInput
+                            {...field}
+                            id="stock_quantity"
+                            placeholder="Si la dejas vacía se guarda 0"
+                            {...errorProps('stock_quantity', errors.stock_quantity?.message)}
+                          />
+                        )}
+                      />
+                    </Field>
 
-            <button type="submit" className={primaryButtonClass}>
-              {isSaving ? 'Guardando…' : 'Guardar'}
-            </button>
-          </fieldset>
-        </form>
+                    <Field
+                      id="expiry_date"
+                      label="Fecha de vencimiento (opcional)"
+                      error={errors.expiry_date?.message}
+                    >
+                      <Input
+                        id="expiry_date"
+                        type="date"
+                        {...register('expiry_date')}
+                        {...errorProps('expiry_date', errors.expiry_date?.message)}
+                      />
+                    </Field>
+                  </>
+                )}
+
+                <Field
+                  id="description"
+                  label="Descripción (opcional)"
+                  className="@md:col-span-2"
+                >
+                  <Textarea id="description" rows={3} {...register('description')} />
+                </Field>
+
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="@md:col-span-2 @md:justify-self-end"
+                >
+                  {isSaving ? 'Guardando…' : 'Guardar'}
+                </Button>
+              </fieldset>
+            </form>
+          </CardContent>
+        </Card>
       )}
 
       {product && (
@@ -382,14 +409,15 @@ function ProductFormPage({
         />
       )}
 
-      <button
-        type="button"
+      <Button
+        variant="outline"
         onClick={onCancel}
         disabled={isSaving}
-        className={secondaryButtonClass}
+        className="sm:self-start"
       >
+        <ArrowLeft aria-hidden="true" />
         Volver
-      </button>
+      </Button>
     </div>
   )
 }

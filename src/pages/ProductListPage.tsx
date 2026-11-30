@@ -1,6 +1,8 @@
+import { Plus } from 'lucide-react'
 import { Link } from 'react-router'
-import { primaryLinkClass } from '../components/classNames.ts'
+import { buttonVariants } from '@/components/ui/button'
 import OfflineNotice from '../components/OfflineNotice.tsx'
+import PageHeader from '../components/PageHeader.tsx'
 import ProductList from '../components/ProductList.tsx'
 import { useLayoutData } from '../hooks/useLayoutData.ts'
 import { FROM_LIST, paths } from '../lib/routes.ts'
@@ -10,13 +12,14 @@ function ProductListPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold text-primary">Productos</h1>
+      <PageHeader title="Productos">
+        <Link to={paths.newProduct} state={FROM_LIST} className={buttonVariants({ size: 'lg' })}>
+          <Plus aria-hidden="true" />
+          Agregar producto
+        </Link>
+      </PageHeader>
 
       <OfflineNotice />
-
-      <Link to={paths.newProduct} state={FROM_LIST} className={primaryLinkClass}>
-        Agregar producto
-      </Link>
 
       <ProductList products={products.state} query={query} onRetry={products.retry} />
     </>
