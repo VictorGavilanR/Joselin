@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { formatCLP } from './currency.ts'
-import { optionalDate, optionalQuantity } from './stockSchema.ts'
+import { optionalDate, optionalLimit, optionalQuantity } from './stockSchema.ts'
 
 // Column limit: numeric(12, 2) for prices (whole CLP here).
 export const MAX_PRICE = 9_999_999_999
@@ -30,6 +30,8 @@ export const productSchema = z.object({
     .min(1, 'Escribe el precio de venta.')
     .pipe(wholeNumber(MAX_PRICE, PRICE_ERROR)),
   purchase_price: wholeNumber(MAX_PRICE, PRICE_ERROR),
+  /** Low-stock alert threshold; empty means no alert. */
+  min_stock: optionalLimit,
   stock_quantity: optionalQuantity,
   expiry_date: optionalDate,
   description: z.string().trim(),

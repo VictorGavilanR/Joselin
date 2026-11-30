@@ -1,19 +1,19 @@
-import { Archive, PackagePlus, Pencil, SearchX } from 'lucide-react'
-import { Link } from 'react-router'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Archive, PackagePlus, Pencil, SearchX, Trash2 } from 'lucide-react'
 import { Empty, EmptyHeader, EmptyMedia } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
 import type { LoadState } from '../hooks/useLoad.ts'
+import { useOnlineStatus } from '../hooks/useOnlineStatus.ts'
+import { hasFilters, matchesFilters, type ProductFilters } from '../lib/productFilters.ts'
 import { FROM_LIST, paths } from '../lib/routes.ts'
-import { matchesSearch } from '../lib/search.ts'
 import type { ProductWithNames } from '../types/product.ts'
 import LoadError from './LoadError.tsx'
 import ProductTable from './ProductTable.tsx'
+import RowAction from './RowAction.tsx'
+import { LoadingStatus } from './Spinner.tsx'
 
-function EmptyList({ icon: Icon, children }: { icon: typeof SearchX; children: string }) {
+export function EmptyList({ icon: Icon, children }: { icon: typeof SearchX; children: string }) {
   return (
-    <Empty className="flex-none border border-secondary bg-card py-12">
+    <Empty className="flex-none animate-in border border-secondary bg-card py-12 duration-300 ease-out fade-in-0">
       <EmptyHeader>
         <EmptyMedia variant="icon" className="size-14 rounded-full text-primary">
           <Icon aria-hidden="true" />
@@ -26,21 +26,22 @@ function EmptyList({ icon: Icon, children }: { icon: typeof SearchX; children: s
 
 interface ProductListProps {
   products: LoadState<ProductWithNames[]>
-  /** Filters by name. */
-  query: string
+  filters: ProductFilters
   onRetry: () => void
   onDeactivate: (product: ProductWithNames) => void
+  onDelete: (product: ProductWithNames) => void
 }
 
-function ProductList({ products, query, onRetry, onDeactivate }: ProductListProps) {
+function ProductList({ products, filters, onRetry, onDeactivate, onDelete }: ProductListProps) {
+  const isOnline = useOnlineStatus()
+
   if (products.status === 'loading') {
     return (
-      <div role="status" className="flex flex-col gap-3">
-        <span className="sr-only">Cargando productos…</span>
+      <LoadingStatus label="Cargando productos…">
         {[0, 1, 2, 3].map((row) => (
           <Skeleton key={row} className="h-24 rounded-xl" />
         ))}
-      </div>
+      </LoadingStatus>
     )
   }
 
@@ -52,12 +53,18 @@ function ProductList({ products, query, onRetry, onDeactivate }: ProductListProp
     return <EmptyList icon={PackagePlus}>Todavía no hay productos. Agrega el primero.</EmptyList>
   }
 
-  const matches = products.data.filter((product) => matchesSearch(product.name, query))
+  const matches = products.data.filter((product) => matchesFilters(product, filters))
 
   if (matches.length === 0) {
     return (
       <div role="status">
-        <EmptyList icon={SearchX}>No hay productos con ese nombre.</EmptyList>
+        <EmptyList icon={SearchX}>
+          {filters.query.trim() && hasFilters({ ...filters, query: '' })
+            ? 'No hay productos con ese nombre y esos filtros.'
+            : filters.query.trim()
+              ? 'No hay productos con ese nombre.'
+              : 'No hay productos con esos filtros.'}
+        </EmptyList>
       </div>
     )
   }
@@ -67,23 +74,27 @@ function ProductList({ products, query, onRetry, onDeactivate }: ProductListProp
       products={matches}
       renderActions={(product) => (
         <>
-          <Link
+          <RowAction
+            label="Editar"
+            ariaLabel={`Editar ${product.name}`}
+            icon={Pencil}
             to={paths.product(product.id)}
-            state={FROM_LIST}
-            aria-label={`Editar ${product.name}`}
-            className={cn(buttonVariants({ variant: 'outline' }))}
-          >
-            <Pencil aria-hidden="true" />
-            Editar
-          </Link>
-          <Button
-            variant="outline"
-            aria-label={`Desactivar ${product.name}`}
+            linkState={FROM_LIST}
+          />
+          <RowAction
+            label="Desactivar"
+            ariaLabel={`Desactivar ${product.name}`}
+            icon={Archive}
             onClick={() => onDeactivate(product)}
-          >
-            <Archive aria-hidden="true" />
-            Desactivar
-          </Button>
+          />
+          <RowAction
+            label="Eliminar"
+            ariaLabel={`Eliminar ${product.name}`}
+            icon={Trash2}
+            isDestructive
+            disabled={!isOnline}
+            onClick={() => onDelete(product)}
+          />
         </>
       )}
     />

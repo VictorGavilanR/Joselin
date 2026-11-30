@@ -12,12 +12,28 @@ export const router = createBrowserRouter([
   {
     Component: AppLayout,
     children: [
-      { path: paths.home, Component: HomePage },
-      { path: paths.products, Component: ProductListPage },
-      { path: paths.newProduct, Component: NewProductPage },
-      { path: paths.inactiveProducts, Component: DeactivatedProductsPage },
-      { path: paths.product(':id'), Component: EditProductPage },
-      { path: '*', Component: NotFoundPage },
+      { path: paths.home, Component: HomePage, handle: { title: 'Inicio' } },
+      {
+        path: paths.products,
+        Component: ProductListPage,
+        handle: { title: 'Lista de productos' },
+      },
+      {
+        path: paths.newProduct,
+        Component: NewProductPage,
+        handle: { title: 'Añadir producto' },
+      },
+      {
+        path: paths.inactiveProducts,
+        Component: DeactivatedProductsPage,
+        handle: { title: 'Productos desactivados' },
+      },
+      {
+        path: paths.product(':id'),
+        Component: EditProductPage,
+        handle: { title: 'Editar producto' },
+      },
+      { path: '*', Component: NotFoundPage, handle: { title: 'Página no encontrada' } },
     ],
   },
 ])

@@ -13,6 +13,7 @@ import { setProductActive } from '../services/products.ts'
 import type { SaveResult } from '../services/saveResult.ts'
 import type { Product } from '../types/product.ts'
 import { OFFLINE_ERROR, showUnconfirmedError } from './saveFeedback.ts'
+import { Spinner } from './Spinner.tsx'
 
 const REJECTED_ERROR = 'No se pudo desactivar el producto. Inténtalo de nuevo.'
 const UNCONFIRMED_ERROR =
@@ -110,6 +111,7 @@ function DeactivateDialog({
         </AlertDialogHeader>
         <AlertDialogFooter className="flex-col sm:flex-row-reverse sm:justify-start">
           <Button onClick={deactivate} disabled={isSaving} focusableWhenDisabled>
+            {isSaving && <Spinner />}
             {isSaving ? 'Desactivando…' : 'Desactivar'}
           </Button>
           <Button ref={cancelRef} variant="outline" disabled={isSaving} onClick={onClose}>

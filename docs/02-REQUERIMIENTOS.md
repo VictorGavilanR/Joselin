@@ -56,8 +56,10 @@ formulario.
 ### RF-04. Desactivar productos
 
 -   Permitir dejar de mostrar productos que ya no se venden.
--   Evitar borrar definitivamente productos que luego puedan estar
-    relacionados con ventas o movimientos históricos.
+-   Permitir eliminar definitivamente un producto (y su stock) solo
+    cuando ningún otro registro depende de él, por ejemplo ventas o
+    movimientos históricos. Si algo depende de él, la eliminación se
+    rechaza y solo se puede desactivar.
 
 ## 4. Segunda entrega: inventario
 

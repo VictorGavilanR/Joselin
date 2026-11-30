@@ -17,6 +17,7 @@ import type { SaveResult } from '../services/saveResult.ts'
 import Avatar from './Avatar.tsx'
 import OfflineNotice from './OfflineNotice.tsx'
 import { OFFLINE_ERROR, showUnconfirmedError } from './saveFeedback.ts'
+import { Spinner } from './Spinner.tsx'
 
 const READ_ERROR = 'No se pudo leer la imagen. Prueba con otra foto.'
 const REJECTED_ERROR = 'No se pudo guardar la foto de perfil. Inténtalo de nuevo.'
@@ -174,7 +175,7 @@ function ProfilePhotoDialog({
             disabled={isSaving || isReading}
             onClick={() => inputRef.current?.click()}
           >
-            <ImageIcon aria-hidden="true" />
+            {isReading ? <Spinner /> : <ImageIcon aria-hidden="true" />}
             {isReading
               ? 'Leyendo foto…'
               : change.kind === 'photo'
@@ -204,6 +205,7 @@ function ProfilePhotoDialog({
             disabled={change.kind === 'none' || !isOnline || isSaving || isReading}
             focusableWhenDisabled={isSaving}
           >
+            {isSaving && <Spinner />}
             {isSaving ? 'Guardando…' : 'Guardar'}
           </Button>
         </DialogFooter>

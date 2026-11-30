@@ -1,13 +1,15 @@
 import { use, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { matchPath, Outlet, useBlocker, useLocation } from 'react-router'
+import { matchPath, Outlet, useBlocker, useLocation, useMatches, type UIMatch } from 'react-router'
 import { toast } from 'sonner'
 import AppShell from '../components/AppShell.tsx'
 import DiscardDialog from '../components/DiscardDialog.tsx'
 import NotificationsMenu from '../components/NotificationsMenu.tsx'
 import ProfilePhotoDialog from '../components/ProfilePhotoDialog.tsx'
 import { useAvatarUrl } from '../hooks/useAvatarUrl.ts'
+import { useDocumentTitle } from '../hooks/useDocumentTitle.ts'
 import type { LayoutData } from '../hooks/useLayoutData.ts'
 import { useLoad } from '../hooks/useLoad.ts'
+import { NO_FILTERS, type ProductFilters } from '../lib/productFilters.ts'
 import { paths } from '../lib/routes.ts'
 import { supabase } from '../lib/supabase.ts'
 import { UserContext } from '../lib/userContext.ts'
@@ -21,6 +23,12 @@ const isFormPath = (path: string) =>
   matchPath('/inventario/:id', path) !== null &&
   matchPath(paths.inactiveProducts, path) === null
 
+/** The title set in the router's `handle` of the deepest matched route. */
+function pageTitle(matches: UIMatch[]) {
+  const handle = matches.at(-1)?.handle as { title?: string } | undefined
+  return handle?.title
+}
+
 /** Shell around every signed-in page. Guards the product form on the way out. */
 function AppLayout() {
   // Rendered only with a session, so the user is always there.
@@ -28,8 +36,10 @@ function AppLayout() {
   const avatarUrl = useAvatarUrl(user.avatarPath)
   const [isPhotoDialogOpen, setIsPhotoDialogOpen] = useState(false)
   const { pathname } = useLocation()
+  useDocumentTitle(pageTitle(useMatches()))
   const products = useLoad(listActiveProducts)
-  const [query, setQuery] = useState('')
+  // Kept here, so the list keeps its search and filters while a form is open.
+  const [filters, setFilters] = useState<ProductFilters>(NO_FILTERS)
   const [isSigningOut, setIsSigningOut] = useState(false)
   const formRef = useRef<ProductFormHandle>(null)
   const mainRef = useRef<HTMLElement>(null)
@@ -118,7 +128,7 @@ function AppLayout() {
     }
   }
 
-  const context: LayoutData = { products, query, setQuery, formRef, avatarUrl }
+  const context: LayoutData = { products, filters, setFilters, formRef, avatarUrl }
 
   return (
     <>
@@ -128,7 +138,6 @@ function AppLayout() {
         onChangePhoto={() => setIsPhotoDialogOpen(true)}
         isSigningOut={isSigningOut}
         onSignOut={requestSignOut}
-        search={pathname === paths.products ? { value: query, onChange: setQuery } : null}
         mainRef={mainRef}
         notifications={
           <NotificationsMenu

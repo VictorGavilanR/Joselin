@@ -9,18 +9,18 @@ import {
   PackagePlus,
   PanelLeftClose,
   PanelLeftOpen,
-  Search,
   X,
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Link, matchPath, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 import { paths } from '../lib/routes.ts'
 import Logo from './Logo.tsx'
 import ProfileMenu from './ProfileMenu.tsx'
+import QuickNav from './QuickNav.tsx'
+import { Spinner } from './Spinner.tsx'
 
 // Matches Tailwind's `md`, where the sidebar becomes persistent.
 const DESKTOP_QUERY = '(min-width: 48rem)'
@@ -83,7 +83,7 @@ function Sidebar({ isSigningOut, onNavigate, onSignOut }: SidebarProps) {
       </p>
       <nav aria-label="Principal" className="flex flex-1 flex-col gap-4">
         {link(paths.home, 'Inicio', House, current(paths.home))}
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col">
           <button
             type="button"
             id={groupId}
@@ -97,35 +97,52 @@ function Sidebar({ isSigningOut, onNavigate, onSignOut }: SidebarProps) {
             <ChevronDown
               aria-hidden="true"
               className={cn(
-                'ml-auto size-5 shrink-0 transition-transform',
+                'ml-auto size-5 shrink-0 transition-transform duration-200 ease-out',
                 isInventoryOpen && 'rotate-180',
               )}
             />
           </button>
-          <ul
-            id={submenuId}
-            aria-labelledby={groupId}
-            hidden={!isInventoryOpen}
-            // A short indent: the longest label must fit on one line.
-            className="ml-3 flex flex-col gap-1 border-l pl-1"
+          {/*
+            Opens and closes by animating the row height (0fr to 1fr). While
+            closed it is `invisible`, which also takes its links out of the
+            focus order and the accessibility tree; the visibility changes at
+            the end of the closing transition, so the motion is seen.
+          */}
+          <div
+            className={cn(
+              'grid transition-[grid-template-rows,opacity,visibility] duration-200 ease-out',
+              isInventoryOpen
+                ? 'visible grid-rows-[1fr] opacity-100'
+                : 'invisible grid-rows-[0fr] opacity-0',
+            )}
           >
-            <li>{link(paths.products, 'Lista de productos', Package, productsCurrent)}</li>
-            <li>
-              {link(paths.newProduct, 'Añadir producto', PackagePlus, current(paths.newProduct))}
-            </li>
-            <li>
-              {link(
-                paths.inactiveProducts,
-                'Desactivados',
-                Archive,
-                current(paths.inactiveProducts),
-              )}
-            </li>
-          </ul>
+            {/* The clip margin keeps the focus outlines of the links visible. */}
+            <div className="flex min-h-0 flex-col overflow-clip [overflow-clip-margin:4px]">
+              <ul
+                id={submenuId}
+                aria-labelledby={groupId}
+                // A short indent: the longest label must fit on one line.
+                className="mt-1 ml-3 flex flex-col gap-1 border-l pl-1"
+              >
+                <li>{link(paths.products, 'Lista de productos', Package, productsCurrent)}</li>
+                <li>
+                  {link(paths.newProduct, 'Añadir producto', PackagePlus, current(paths.newProduct))}
+                </li>
+                <li>
+                  {link(
+                    paths.inactiveProducts,
+                    'Desactivados',
+                    Archive,
+                    current(paths.inactiveProducts),
+                  )}
+                </li>
+              </ul>
+            </div>
+          </div>
         </div>
       </nav>
       <Button variant="outline" onClick={onSignOut} disabled={isSigningOut} className="shrink-0">
-        <LogOut aria-hidden="true" />
+        {isSigningOut ? <Spinner /> : <LogOut aria-hidden="true" />}
         {isSigningOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
       </Button>
     </div>
@@ -137,8 +154,6 @@ interface AppShellProps extends Omit<SidebarProps, 'onNavigate'> {
   /** Link to the profile photo; `null` shows the logo. */
   avatarUrl: string | null
   onChangePhoto: () => void
-  /** `null` hides the search box. */
-  search: { value: string; onChange: (value: string) => void } | null
   notifications: ReactNode
   mainRef: Ref<HTMLElement>
   children: ReactNode
@@ -149,7 +164,6 @@ function AppShell({
   email,
   avatarUrl,
   onChangePhoto,
-  search,
   notifications,
   mainRef,
   children,
@@ -187,128 +201,129 @@ function AppShell({
 
   return (
     <div className="flex min-h-svh">
+      {/*
+        Hiding it narrows it to nothing with a short transition; the inner box
+        keeps its width, so the menu slides away instead of squeezing. While
+        hidden it is `invisible`, out of the focus order.
+      */}
       <aside
         id={sidebarId}
         className={cn(
-          'sticky top-0 hidden h-dvh w-64 shrink-0 border-r bg-card',
-          isSidebarShown && 'md:block',
+          'sticky top-0 hidden h-dvh shrink-0 overflow-hidden bg-card transition-[width,visibility] duration-200 ease-out md:block',
+          isSidebarShown ? 'visible w-64' : 'invisible w-0',
         )}
       >
-        <Sidebar isSigningOut={isSigningOut} onSignOut={onSignOut} />
+        <div className="h-full w-64 border-r">
+          <Sidebar isSigningOut={isSigningOut} onSignOut={onSignOut} />
+        </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex h-16 items-center gap-1 border-b bg-card px-2 sm:gap-2 sm:px-4 md:px-8">
-          <Sheet
-            open={isDrawerOpen}
-            onOpenChange={(nextOpen) => {
-              if (nextOpen) isLeaving.current = false
-              setIsDrawerOpen(nextOpen)
-            }}
-            onOpenChangeComplete={(open) => {
-              if (open || !isSignOutPending.current) return
-              isSignOutPending.current = false
-              onSignOut()
-            }}
-          >
-            <SheetTrigger
-              aria-label="Abrir menú"
-              render={<Button variant="ghost" size="icon" className="text-primary md:hidden" />}
+        {/*
+          Small screens: a row where the search takes the free room. Wide ones:
+          three columns, the outer two of equal width, so the search stays in
+          the middle of the bar whatever the sides hold.
+        */}
+        <header className="sticky top-0 z-10 flex h-16 items-center gap-1 border-b bg-card px-2 sm:gap-2 sm:px-4 md:grid md:grid-cols-[1fr_minmax(0,28rem)_1fr] md:gap-4 md:px-8">
+          <div className="flex shrink-0 items-center">
+            <Sheet
+              open={isDrawerOpen}
+              onOpenChange={(nextOpen) => {
+                if (nextOpen) isLeaving.current = false
+                setIsDrawerOpen(nextOpen)
+              }}
+              onOpenChangeComplete={(open) => {
+                if (open || !isSignOutPending.current) return
+                isSignOutPending.current = false
+                onSignOut()
+              }}
             >
-              <Menu aria-hidden="true" className="size-6" />
-            </SheetTrigger>
-            <SheetContent
-              side="left"
-              aria-label="Menú"
-              showCloseButton={false}
-              finalFocus={() => !isLeaving.current}
-              className="gap-0 data-[side=left]:w-72 data-[side=left]:max-w-[85vw]"
-            >
-              <Sidebar
-                isSigningOut={isSigningOut}
-                onNavigate={(to) => {
-                  isLeaving.current = to !== pathname
-                  setIsDrawerOpen(false)
-                }}
-                onSignOut={() => {
-                  isSignOutPending.current = true
-                  setIsDrawerOpen(false)
-                }}
-              />
-              {/* Last in the markup, so the focus starts on the first option. */}
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Cerrar menú"
-                onClick={() => setIsDrawerOpen(false)}
-                className="absolute top-3 right-2 text-primary"
+              <SheetTrigger
+                aria-label="Abrir menú"
+                render={<Button variant="ghost" size="icon" className="text-primary md:hidden" />}
               >
-                <X aria-hidden="true" className="size-6" />
-              </Button>
-            </SheetContent>
-          </Sheet>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={isSidebarShown ? 'Esconder menú' : 'Mostrar menú'}
-            aria-expanded={isSidebarShown}
-            aria-controls={sidebarId}
-            onClick={() => setIsSidebarShown((shown) => !shown)}
-            className="hidden text-primary md:inline-flex"
-          >
-            {isSidebarShown ? (
-              <PanelLeftClose aria-hidden="true" className="size-6" />
-            ) : (
-              <PanelLeftOpen aria-hidden="true" className="size-6" />
-            )}
-          </Button>
-
-          <div className="min-w-0 flex-1">
-            {search ? (
-              <div className="relative max-w-md">
-                <Search
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
+                <Menu aria-hidden="true" className="size-6" />
+              </SheetTrigger>
+              <SheetContent
+                side="left"
+                aria-label="Menú"
+                showCloseButton={false}
+                finalFocus={() => !isLeaving.current}
+                className="gap-0 data-[side=left]:w-72 data-[side=left]:max-w-[85vw]"
+              >
+                <Sidebar
+                  isSigningOut={isSigningOut}
+                  onNavigate={(to) => {
+                    isLeaving.current = to !== pathname
+                    setIsDrawerOpen(false)
+                  }}
+                  onSignOut={() => {
+                    isSignOutPending.current = true
+                    setIsDrawerOpen(false)
+                  }}
                 />
-                <Input
-                  type="search"
-                  aria-label="Buscar producto por nombre"
-                  placeholder="Buscar"
-                  value={search.value}
-                  onChange={(event) => search.onChange(event.target.value)}
-                  className="h-11 rounded-full bg-background pl-11"
-                />
-              </div>
-            ) : (
-              <Logo
-                variant="emblem"
-                // With the sidebar in view, its logo is enough.
-                className={cn('h-11 w-auto', isSidebarShown && 'md:hidden')}
-              />
-            )}
+                {/* Last in the markup, so the focus starts on the first option. */}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Cerrar menú"
+                  onClick={() => setIsDrawerOpen(false)}
+                  className="absolute top-3 right-2 text-primary"
+                >
+                  <X aria-hidden="true" className="size-6" />
+                </Button>
+              </SheetContent>
+            </Sheet>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={isSidebarShown ? 'Esconder menú' : 'Mostrar menú'}
+              aria-expanded={isSidebarShown}
+              aria-controls={sidebarId}
+              onClick={() => setIsSidebarShown((shown) => !shown)}
+              className="hidden text-primary md:inline-flex"
+            >
+              {isSidebarShown ? (
+                <PanelLeftClose aria-hidden="true" className="size-6" />
+              ) : (
+                <PanelLeftOpen aria-hidden="true" className="size-6" />
+              )}
+            </Button>
           </div>
 
-          {notifications}
+          <div className="min-w-0 flex-1">
+            <QuickNav />
+          </div>
 
-          <ProfileMenu
-            // Closes the panel when the page changes.
-            key={`profile ${pathname}`}
-            email={email}
-            avatarUrl={avatarUrl}
-            isSigningOut={isSigningOut}
-            onSignOut={onSignOut}
-            onChangePhoto={onChangePhoto}
-          />
+          <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-2">
+            {notifications}
+
+            <ProfileMenu
+              // Closes the panel when the page changes.
+              key={`profile ${pathname}`}
+              email={email}
+              avatarUrl={avatarUrl}
+              isSigningOut={isSigningOut}
+              onSignOut={onSignOut}
+              onChangePhoto={onChangePhoto}
+            />
+          </div>
         </header>
 
         <main
           ref={mainRef}
           // Receives the focus when the view changes.
           tabIndex={-1}
-          className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 p-4 pb-10 focus:outline-none md:gap-6 md:p-8"
+          className="mx-auto flex w-full max-w-5xl flex-1 flex-col p-4 pb-10 focus:outline-none md:p-8"
         >
-          {children}
+          {/* Keyed by the address, so each page enters with a short fade. */}
+          <div
+            key={pathname}
+            className="flex flex-1 animate-in flex-col gap-5 duration-300 fade-in-0 slide-in-from-bottom-2 md:gap-6"
+          >
+            {children}
+          </div>
         </main>
       </div>
     </div>

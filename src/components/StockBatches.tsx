@@ -21,6 +21,7 @@ import BatchForm from './BatchForm.tsx'
 import ExpiryInfo from './ExpiryInfo.tsx'
 import Field from './Field.tsx'
 import LoadError from './LoadError.tsx'
+import { LoadingStatus, Spinner } from './Spinner.tsx'
 import { OFFLINE_ERROR, showUnconfirmedError } from './saveFeedback.ts'
 
 interface SaveMessages {
@@ -208,11 +209,10 @@ function StockBatches({
       <Card>
         <CardContent className="gap-5">
           {state.status === 'loading' && (
-            <div role="status" className="flex flex-col gap-3">
-              <span className="sr-only">Cargando stock…</span>
+            <LoadingStatus label="Cargando stock…">
               <Skeleton className="h-12" />
               <Skeleton className="h-24" />
-            </div>
+            </LoadingStatus>
           )}
 
           {state.status === 'error' && (
@@ -294,7 +294,7 @@ function StockBatches({
             >
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button type="submit">
-                  <Plus aria-hidden="true" />
+                  {isSaving ? <Spinner /> : <Plus aria-hidden="true" />}
                   {isSaving ? 'Guardando…' : 'Agregar stock'}
                 </Button>
                 {isDirty && (

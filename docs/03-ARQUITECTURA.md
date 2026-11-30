@@ -110,11 +110,18 @@ Ejemplos: Ésika y Avon.
 -   `purchase_price`: costo de referencia.
 -   `sale_price`: precio de venta.
 -   `stock_quantity`: cantidad disponible.
+-   `min_stock`: stock mínimo opcional; con 0 < `stock_quantity` <=
+    `min_stock` el producto tiene stock bajo.
 -   `product_mode`: modalidad de gestión, por ejemplo `stock` o
     `on_demand`.
 -   `is_active`: indica si el producto está activo.
 -   `created_at`: fecha de creación.
 -   `updated_at`: fecha de actualización.
+
+Un producto solo se elimina con la función `delete_product`, que borra
+sus lotes y el producto en una transacción y lo rechaza si otra tabla lo
+referencia. Las tablas futuras que referencien productos o lotes (ventas,
+movimientos) deben usar `ON DELETE RESTRICT`, nunca `CASCADE`.
 
 El campo `product_mode` es una propuesta inicial para representar
 productos disponibles en stock y productos gestionados por pedido.

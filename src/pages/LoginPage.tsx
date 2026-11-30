@@ -17,6 +17,8 @@ import { Input } from '@/components/ui/input'
 import { errorProps } from '../components/errorProps.ts'
 import Field from '../components/Field.tsx'
 import Logo from '../components/Logo.tsx'
+import { Spinner } from '../components/Spinner.tsx'
+import { useDocumentTitle } from '../hooks/useDocumentTitle.ts'
 import { loginSchema, type LoginValues } from '../lib/loginSchema.ts'
 import { supabase } from '../lib/supabase.ts'
 
@@ -58,6 +60,7 @@ function getErrorMessage(error: unknown) {
 }
 
 function LoginPage() {
+  useDocumentTitle('Iniciar sesión')
   const {
     register,
     handleSubmit,
@@ -185,6 +188,7 @@ function LoginPage() {
             )}
 
             <Button type="submit" size="lg" disabled={isSubmitting} className="mt-1">
+              {isSubmitting && <Spinner />}
               {isSubmitting ? 'Entrando…' : 'Entrar'}
             </Button>
           </form>

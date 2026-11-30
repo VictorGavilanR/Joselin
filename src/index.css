@@ -143,13 +143,27 @@
     cursor: pointer;
   }
 
+  /*
+   * Reduced motion: entrances, staggers and transitions end at once. Spinners
+   * keep turning: they show that something is in progress, and a frozen one
+   * looks like a hang.
+   */
   @media (prefers-reduced-motion: reduce) {
-    *,
+    *:not(.animate-spin),
     ::before,
     ::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+/*
+ * Staggered entrance: give each item its position in `--stagger` (0, 1, 2…).
+ * The delay is capped so that long lists do not keep the last rows waiting.
+ */
+@utility stagger {
+  --tw-animation-delay: calc(min(var(--stagger, 0), 6) * 40ms);
 }

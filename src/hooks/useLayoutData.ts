@@ -1,6 +1,7 @@
 import type { Ref } from 'react'
 import { useOutletContext } from 'react-router'
 import type { ProductFormHandle } from '../pages/ProductFormPage.tsx'
+import type { ProductFilters } from '../lib/productFilters.ts'
 import type { ProductWithNames } from '../types/product.ts'
 import type { useLoad } from './useLoad.ts'
 
@@ -8,8 +9,9 @@ import type { useLoad } from './useLoad.ts'
 export interface LayoutData {
   /** Active products. */
   products: ReturnType<typeof useLoad<ProductWithNames[]>>
-  query: string
-  setQuery: (query: string) => void
+  /** Search and filters of the product list. */
+  filters: ProductFilters
+  setFilters: (filters: ProductFilters) => void
   formRef: Ref<ProductFormHandle>
   /** Link to the profile photo; `null` shows the logo. */
   avatarUrl: string | null

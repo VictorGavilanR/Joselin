@@ -24,6 +24,7 @@ import OfflineNotice from '../components/OfflineNotice.tsx'
 import PageHeader from '../components/PageHeader.tsx'
 import QuantityInput from '../components/QuantityInput.tsx'
 import { OFFLINE_ERROR, showUnconfirmedError } from '../components/saveFeedback.ts'
+import { LoadingStatus, Spinner } from '../components/Spinner.tsx'
 import StockBatches, { type StockStatus } from '../components/StockBatches.tsx'
 import { useLoad } from '../hooks/useLoad.ts'
 import { formatCLP } from '../lib/currency.ts'
@@ -54,6 +55,7 @@ const FIELD_ORDER = [
   'brand_id',
   'sale_price',
   'purchase_price',
+  'min_stock',
   'stock_quantity',
   'expiry_date',
 ] as const
@@ -120,6 +122,7 @@ function ProductFormPage({
       category_id: product?.category_id ?? '',
       sale_price: product ? String(product.sale_price) : '',
       purchase_price: product ? String(product.purchase_price) : '',
+      min_stock: product?.min_stock == null ? '' : String(product.min_stock),
       stock_quantity: '',
       expiry_date: '',
       description: product?.description ?? '',
@@ -245,12 +248,11 @@ function ProductFormPage({
       <OfflineNotice />
 
       {options.state.status === 'loading' && (
-        <div role="status" className="flex flex-col gap-4">
-          <span className="sr-only">Cargando formulario…</span>
+        <LoadingStatus label="Cargando formulario…" className="gap-4">
           {[0, 1, 2, 3].map((row) => (
             <Skeleton key={row} className="h-16" />
           ))}
-        </div>
+        </LoadingStatus>
       )}
 
       {options.state.status === 'error' && (
@@ -362,6 +364,32 @@ function ProductFormPage({
                   />
                 </Field>
 
+                <Field
+                  id="min_stock"
+                  label="Stock mínimo (opcional)"
+                  error={errors.min_stock?.message}
+                  className="@md:col-span-2"
+                >
+                  <Controller
+                    control={control}
+                    name="min_stock"
+                    render={({ field }) => (
+                      <QuantityInput
+                        {...field}
+                        id="min_stock"
+                        placeholder="Sin aviso"
+                        {...errorProps('min_stock', errors.min_stock?.message)}
+                        aria-describedby={
+                          errors.min_stock ? 'min_stock-error min_stock-hint' : 'min_stock-hint'
+                        }
+                      />
+                    )}
+                  />
+                  <p id="min_stock-hint" className="text-sm text-muted-foreground">
+                    Te avisamos cuando queden esta cantidad o menos.
+                  </p>
+                </Field>
+
                 {!product && (
                   <>
                     <Field
@@ -411,6 +439,7 @@ function ProductFormPage({
                   size="lg"
                   className="@md:col-span-2 @md:justify-self-end"
                 >
+                  {isSaving && <Spinner />}
                   {isSaving ? 'Guardando…' : 'Guardar'}
                 </Button>
               </fieldset>

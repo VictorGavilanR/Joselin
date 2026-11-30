@@ -6,7 +6,7 @@ import type {
   ProductFields,
   ProductWithNames,
 } from '../types/product.ts'
-import { SAVE_TIMEOUT_MS, toSaveResult } from './saveResult.ts'
+import { SAVE_TIMEOUT_MS, toSaveResult, type SaveResult } from './saveResult.ts'
 
 const LAST_CATEGORY = 'Otros'
 
@@ -37,6 +37,7 @@ async function listCategories() {
   )
 }
 
+/** Brands and categories, for the product form and the list filters. */
 export async function listFormOptions() {
   const [brands, categories] = await Promise.all([listBrands(), listCategories()])
   return { brands, categories }
@@ -74,6 +75,7 @@ export async function createProduct(product: ProductFields, stock: BatchStock) {
       p_description: product.description,
       p_purchase_price: product.purchase_price,
       p_sale_price: product.sale_price,
+      p_min_stock: product.min_stock,
       p_quantity: stock.quantity,
       p_expiry_date: stock.expiry_date,
     })
@@ -95,7 +97,7 @@ export async function updateProduct(id: string, changes: ProductFields) {
   return toSaveResult(response)
 }
 
-/** Deactivates or reactivates a product. Products are never deleted. */
+/** Deactivates or reactivates a product. */
 export async function setProductActive(id: string, isActive: boolean) {
   // `single` fails if no row was updated.
   const response = await supabase
@@ -106,5 +108,21 @@ export async function setProductActive(id: string, isActive: boolean) {
     .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
     .single()
 
+  return toSaveResult(response)
+}
+
+/** `in-use`: the server refused because other records depend on the product. */
+export type DeleteResult = SaveResult | 'in-use'
+
+// Raised by `delete_product` (foreign_key_violation) when something depends on it.
+const IN_USE_CODE = '23503'
+
+/** Deletes a product and its batches, only if nothing else depends on it. */
+export async function deleteProduct(id: string): Promise<DeleteResult> {
+  const response = await supabase
+    .rpc('delete_product', { p_id: id })
+    .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
+
+  if (response.error?.code === IN_USE_CODE) return 'in-use'
   return toSaveResult(response)
 }

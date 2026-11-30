@@ -20,6 +20,8 @@ export interface Product {
   purchase_price: number
   sale_price: number
   stock_quantity: number
+  /** Low-stock threshold; `null` means no alert. */
+  min_stock: number | null
   is_active: boolean
   created_at: string
   updated_at: string
@@ -53,6 +55,7 @@ export type ProductFields = Pick<
   | 'description'
   | 'purchase_price'
   | 'sale_price'
+  | 'min_stock'
 >
 
 /** Columns of a batch that the user fills in. */

@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import Avatar from './Avatar.tsx'
+import { Spinner } from './Spinner.tsx'
 
 interface ProfileMenuProps {
   email: string | undefined
@@ -70,7 +71,7 @@ function ProfileMenu({
             onSignOut()
           }}
         >
-          <LogOut aria-hidden="true" />
+          {isSigningOut ? <Spinner /> : <LogOut aria-hidden="true" />}
           {isSigningOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
         </Button>
       </PopoverContent>

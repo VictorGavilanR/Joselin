@@ -17,6 +17,13 @@ export const optionalQuantity = z
   .refine(isQuantity, QUANTITY_ERROR)
   .transform(Number)
 
+/** Empty means not set (`null`). */
+export const optionalLimit = z
+  .string()
+  .trim()
+  .refine(isQuantity, QUANTITY_ERROR)
+  .transform((text) => (text === '' ? null : Number(text)))
+
 /** Empty means no date. The year range catches typos such as year 26. */
 export const optionalDate = z
   .string()

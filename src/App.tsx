@@ -1,5 +1,6 @@
 import { RouterProvider } from 'react-router/dom'
 import Logo from './components/Logo.tsx'
+import { Spinner } from './components/Spinner.tsx'
 import { useSession } from './hooks/useSession.ts'
 import { UserContext } from './lib/userContext.ts'
 import LoginPage from './pages/LoginPage.tsx'
@@ -13,7 +14,8 @@ function App() {
     return (
       <main className="flex min-h-svh flex-col items-center justify-center gap-3 p-4">
         <Logo variant="emblem" className="h-20 w-auto" />
-        <p role="status" className="animate-pulse text-muted-foreground">
+        <p role="status" className="flex items-center gap-2 text-muted-foreground">
+          <Spinner className="size-5 text-primary" />
           Cargando…
         </p>
       </main>
