@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import LoadError from '../components/LoadError.tsx'
 import OfflineNotice from '../components/OfflineNotice.tsx'
 import PageHeader from '../components/PageHeader.tsx'
+import ProductTable from '../components/ProductTable.tsx'
 import { OFFLINE_ERROR, showUnconfirmedError } from '../components/saveFeedback.ts'
 import { useLayoutData } from '../hooks/useLayoutData.ts'
 import { useLoad } from '../hooks/useLoad.ts'
@@ -108,34 +109,22 @@ function DeactivatedProductsPage() {
         )}
 
         {products.length > 0 && (
-          <ul className="flex flex-col gap-3">
-            {products.map((product) => (
-              <li
-                key={product.id}
-                className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between"
+          <ProductTable
+            products={products}
+            renderActions={(product) => (
+              <Button
+                variant="outline"
+                aria-label={`Reactivar ${product.name}`}
+                onClick={() => reactivate(product)}
+                // One at a time.
+                disabled={savingId !== null}
+                focusableWhenDisabled
               >
-                <div className="flex min-w-0 flex-col">
-                  <span className="font-semibold break-words">{product.name}</span>
-                  <span className="text-sm break-words text-muted-foreground">
-                    {product.brand.name}
-                    {product.category && ` · ${product.category.name}`}
-                    {` · Cantidad: ${product.stock_quantity}`}
-                  </span>
-                </div>
-                <Button
-                  variant="outline"
-                  aria-label={`Reactivar ${product.name}`}
-                  onClick={() => reactivate(product)}
-                  // One at a time.
-                  disabled={savingId !== null}
-                  focusableWhenDisabled
-                >
-                  <ArchiveRestore aria-hidden="true" />
-                  {savingId === product.id ? 'Reactivando…' : 'Reactivar'}
-                </Button>
-              </li>
-            ))}
-          </ul>
+                <ArchiveRestore aria-hidden="true" />
+                {savingId === product.id ? 'Reactivando…' : 'Reactivar'}
+              </Button>
+            )}
+          />
         )}
       </div>
     </>

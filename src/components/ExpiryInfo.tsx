@@ -6,14 +6,23 @@ const badges = {
   soon: { text: 'Vence pronto', variant: 'warning' },
 } as const
 
+interface ExpiryInfoProps {
+  date: string
+  /** For places that already say that it is the expiry date. */
+  prefixClassName?: string
+}
+
 /** Expiry date with its "Vence pronto" or "Vencido" label. */
-function ExpiryInfo({ date }: { date: string }) {
+function ExpiryInfo({ date, prefixClassName }: ExpiryInfoProps) {
   const status = expiryStatus(date)
   const badge = status === 'ok' ? null : badges[status]
 
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground tabular-nums">
-      Vence: {formatDate(date)}
+      <span>
+        <span className={prefixClassName}>Vence: </span>
+        {formatDate(date)}
+      </span>
       {badge && <Badge variant={badge.variant}>{badge.text}</Badge>}
     </span>
   )
