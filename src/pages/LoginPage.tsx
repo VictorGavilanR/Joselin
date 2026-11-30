@@ -1,5 +1,10 @@
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { useState, type SubmitEvent } from 'react'
+import {
+  errorBoxClass,
+  inputClass,
+  primaryButtonClass,
+} from '../components/classNames.ts'
 import { supabase } from '../lib/supabase.ts'
 
 const CONNECTION_ERROR =
@@ -7,9 +12,6 @@ const CONNECTION_ERROR =
 const CREDENTIALS_ERROR = 'El correo o la contraseña no son correctos.'
 const GENERIC_ERROR =
   'No se pudo iniciar sesión. Espera un momento e inténtalo de nuevo.'
-
-const inputClass =
-  'h-12 w-full rounded-lg border border-secondary bg-white px-3 text-base disabled:bg-soft'
 
 function getErrorMessage(error: unknown) {
   // Covers network failures and server-side outages.
@@ -88,7 +90,7 @@ function LoginPage() {
         </div>
 
         {errorMessage && (
-          <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">
+          <p role="alert" className={errorBoxClass}>
             {errorMessage}
           </p>
         )}
@@ -96,7 +98,7 @@ function LoginPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="h-12 rounded-lg bg-primary font-semibold text-white disabled:opacity-60"
+          className={primaryButtonClass}
         >
           {isSubmitting ? 'Entrando…' : 'Entrar'}
         </button>
