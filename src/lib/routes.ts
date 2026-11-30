@@ -2,6 +2,7 @@ export const paths = {
   home: '/',
   products: '/inventario',
   newProduct: '/inventario/nuevo',
+  inactiveProducts: '/inventario/desactivados',
   product: (id: string) => `/inventario/${id}`,
 }
 

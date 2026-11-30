@@ -1,4 +1,5 @@
 import {
+  Archive,
   House,
   LogOut,
   Menu,
@@ -39,7 +40,9 @@ function Sidebar({ isSigningOut, onNavigate, onSignOut }: SidebarProps) {
   // A product being edited belongs to "Productos".
   const productsCurrent =
     current(paths.products) ??
-    (matchPath(paths.product(':id'), pathname) && !current(paths.newProduct)
+    (matchPath(paths.product(':id'), pathname) &&
+    !current(paths.newProduct) &&
+    !current(paths.inactiveProducts)
       ? 'true'
       : undefined)
 
@@ -75,6 +78,14 @@ function Sidebar({ isSigningOut, onNavigate, onSignOut }: SidebarProps) {
             <li>{link(paths.products, 'Productos', Package, productsCurrent)}</li>
             <li>
               {link(paths.newProduct, 'Añadir producto', PackagePlus, current(paths.newProduct))}
+            </li>
+            <li>
+              {link(
+                paths.inactiveProducts,
+                'Desactivados',
+                Archive,
+                current(paths.inactiveProducts),
+              )}
             </li>
           </ul>
         </div>

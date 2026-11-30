@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import DeactivateProduct from '../components/DeactivateProduct.tsx'
 import { errorProps } from '../components/errorProps.ts'
 import Field from '../components/Field.tsx'
 import LoadError from '../components/LoadError.tsx'
@@ -43,6 +44,9 @@ const UNCONFIRMED_ERROR =
 const UNCONFIRMED_TOAST_ID = 'unconfirmed-save'
 const PENDING_STOCK_ERROR =
   'Tienes un cambio de stock sin guardar. Guárdalo o descártalo antes de guardar el producto.'
+const DEACTIVATE_UNSAVED_ERROR =
+  'Tienes cambios sin guardar. Guárdalos o sal sin guardarlos antes de desactivar el producto.'
+const DEACTIVATE_BUSY_ERROR = 'Espera a que termine de guardarse antes de desactivar.'
 
 // Screen order, used to focus the first invalid field.
 const FIELD_ORDER = [
@@ -125,6 +129,7 @@ function ProductFormPage({
   })
   const [isSaving, setIsSaving] = useState(false)
   // Blocks a second submit that arrives before the disabled state is rendered.
+  // Deactivating holds it too, so leaving is blocked the same way.
   const isSubmitLocked = useRef(false)
   // Once the product is saved, closing the form loses nothing.
   const isSaved = useRef(false)
@@ -165,6 +170,19 @@ function ProductFormPage({
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [hasUnsavedChanges])
+
+  // Deactivating closes the form, which would silently drop what was typed.
+  function canDeactivate() {
+    if (isSubmitLocked.current || stock.current.isSaving) {
+      toast.error(DEACTIVATE_BUSY_ERROR)
+      return false
+    }
+    if (hasUnsavedChanges()) {
+      toast.error(DEACTIVATE_UNSAVED_ERROR)
+      return false
+    }
+    return true
+  }
 
   async function save({ stock_quantity, expiry_date, ...data }: ProductFormData) {
     if (isSubmitLocked.current) return
@@ -406,6 +424,21 @@ function ProductFormPage({
           productId={product.id}
           onStatusChange={setStockStatus}
           onStockChanged={onStockChanged}
+        />
+      )}
+
+      {product && (
+        <DeactivateProduct
+          product={product}
+          disabled={isSaving}
+          canDeactivate={canDeactivate}
+          onSavingChange={(saving) => {
+            isSubmitLocked.current = saving
+          }}
+          onDeactivated={() => {
+            isSaved.current = true
+            onSaved()
+          }}
         />
       )}
 
