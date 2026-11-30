@@ -52,11 +52,9 @@ function alerts(products: ProductWithNames[]) {
 function Summary({ products }: { products: ProductWithNames[] }) {
   return (
     <dl className="grid gap-3 sm:grid-cols-3">
-      <div className="relative flex flex-wrap items-end justify-between gap-4 rounded-2xl bg-primary p-6 text-primary-foreground shadow-sm transition-colors hover:bg-primary/95 sm:col-span-3">
-        <div className="flex flex-col gap-1">
-          <dt className="font-medium">Productos activos</dt>
-          <dd className="text-5xl font-semibold tabular-nums">{products.length}</dd>
-        </div>
+      <div className="relative grid grid-cols-[1fr_auto] items-end gap-x-4 gap-y-1 rounded-2xl bg-primary p-6 text-primary-foreground shadow-sm transition-colors hover:bg-primary/95 sm:col-span-3">
+        <dt className="col-span-2 font-medium">Productos activos</dt>
+        <dd className="text-5xl font-semibold tabular-nums">{products.length}</dd>
         <dd>
           {/* The stretched link makes the whole card clickable. */}
           <Link
@@ -72,21 +70,21 @@ function Summary({ products }: { products: ProductWithNames[] }) {
       {alerts(products).map(({ label, value, Icon, tone }) => (
         <div
           key={label}
-          className="grid grid-cols-[auto_1fr_auto] items-center gap-3 rounded-xl border bg-card p-4 shadow-xs sm:grid-cols-[auto_1fr]"
+          className="grid grid-cols-[1fr_auto] items-center gap-3 rounded-xl border bg-card p-4 shadow-xs sm:grid-cols-1"
         >
-          <span
-            aria-hidden="true"
-            className={cn(
-              'flex size-11 items-center justify-center rounded-full',
-              value > 0 ? tone : 'bg-muted text-muted-foreground',
-            )}
-          >
-            <Icon className="size-5" />
-          </span>
-          <dt className="font-medium">{label}</dt>
-          <dd className="text-3xl font-semibold tabular-nums sm:col-span-2">
-            {value}
-          </dd>
+          <dt className="flex items-center gap-3 font-medium">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'flex size-11 items-center justify-center rounded-full',
+                value > 0 ? tone : 'bg-muted text-muted-foreground',
+              )}
+            >
+              <Icon className="size-5" />
+            </span>
+            {label}
+          </dt>
+          <dd className="text-3xl font-semibold tabular-nums">{value}</dd>
         </div>
       ))}
     </dl>
