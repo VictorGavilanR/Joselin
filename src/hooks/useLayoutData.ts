@@ -11,6 +11,8 @@ export interface LayoutData {
   query: string
   setQuery: (query: string) => void
   formRef: Ref<ProductFormHandle>
+  /** Link to the profile photo; `null` shows the logo. */
+  avatarUrl: string | null
 }
 
 export function useLayoutData() {

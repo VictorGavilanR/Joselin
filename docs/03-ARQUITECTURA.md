@@ -120,6 +120,18 @@ El campo `product_mode` es una propuesta inicial para representar
 productos disponibles en stock y productos gestionados por pedido.
 Validar si esta distinción es suficiente para el proceso real.
 
+### Foto de perfil (Supabase Storage)
+
+-   Bucket privado `avatars`: solo imágenes JPEG de hasta 1 MB.
+-   Cada foto se guarda en `<id del usuario>/avatar-<fecha>.jpg`, con un
+    nombre nuevo en cada cambio; la anterior se borra.
+-   La ruta de la foto actual se guarda en los metadatos del usuario
+    (`avatar_path`). Sin foto, se muestra el emblema del logo.
+-   La app recorta y reduce la foto a 512x512 antes de subirla, y la
+    muestra con enlaces firmados que vencen.
+-   Las políticas solo permiten a un usuario autenticado leer, subir,
+    cambiar y borrar archivos de su propia carpeta.
+
 ### Evolución posterior
 
 Cuando se incorporen ventas e inventario con trazabilidad, evaluar

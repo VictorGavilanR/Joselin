@@ -4,11 +4,13 @@ import { toast } from 'sonner'
 import AppShell from '../components/AppShell.tsx'
 import DiscardDialog from '../components/DiscardDialog.tsx'
 import NotificationsMenu from '../components/NotificationsMenu.tsx'
+import ProfilePhotoDialog from '../components/ProfilePhotoDialog.tsx'
+import { useAvatarUrl } from '../hooks/useAvatarUrl.ts'
 import type { LayoutData } from '../hooks/useLayoutData.ts'
 import { useLoad } from '../hooks/useLoad.ts'
-import { EmailContext } from '../lib/emailContext.ts'
 import { paths } from '../lib/routes.ts'
 import { supabase } from '../lib/supabase.ts'
+import { UserContext } from '../lib/userContext.ts'
 import { listActiveProducts } from '../services/products.ts'
 import type { ProductFormHandle } from './ProductFormPage.tsx'
 
@@ -21,7 +23,10 @@ const isFormPath = (path: string) =>
 
 /** Shell around every signed-in page. Guards the product form on the way out. */
 function AppLayout() {
-  const email = use(EmailContext)
+  // Rendered only with a session, so the user is always there.
+  const user = use(UserContext)!
+  const avatarUrl = useAvatarUrl(user.avatarPath)
+  const [isPhotoDialogOpen, setIsPhotoDialogOpen] = useState(false)
   const { pathname } = useLocation()
   const products = useLoad(listActiveProducts)
   const [query, setQuery] = useState('')
@@ -113,12 +118,14 @@ function AppLayout() {
     }
   }
 
-  const context: LayoutData = { products, query, setQuery, formRef }
+  const context: LayoutData = { products, query, setQuery, formRef, avatarUrl }
 
   return (
     <>
       <AppShell
-        email={email}
+        email={user.email}
+        avatarUrl={avatarUrl}
+        onChangePhoto={() => setIsPhotoDialogOpen(true)}
         isSigningOut={isSigningOut}
         onSignOut={requestSignOut}
         search={pathname === paths.products ? { value: query, onChange: setQuery } : null}
@@ -136,6 +143,14 @@ function AppLayout() {
       </AppShell>
 
       <DiscardDialog open={isAskingToDiscard} onAnswer={handleDiscardAnswer} />
+
+      <ProfilePhotoDialog
+        open={isPhotoDialogOpen}
+        onClose={() => setIsPhotoDialogOpen(false)}
+        userId={user.id}
+        avatarPath={user.avatarPath}
+        avatarUrl={avatarUrl}
+      />
     </>
   )
 }

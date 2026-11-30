@@ -134,6 +134,9 @@ function Sidebar({ isSigningOut, onNavigate, onSignOut }: SidebarProps) {
 
 interface AppShellProps extends Omit<SidebarProps, 'onNavigate'> {
   email: string | undefined
+  /** Link to the profile photo; `null` shows the logo. */
+  avatarUrl: string | null
+  onChangePhoto: () => void
   /** `null` hides the search box. */
   search: { value: string; onChange: (value: string) => void } | null
   notifications: ReactNode
@@ -144,6 +147,8 @@ interface AppShellProps extends Omit<SidebarProps, 'onNavigate'> {
 /** Sidebar (a drawer on small screens), top bar and content area. */
 function AppShell({
   email,
+  avatarUrl,
+  onChangePhoto,
   search,
   notifications,
   mainRef,
@@ -290,8 +295,10 @@ function AppShell({
             // Closes the panel when the page changes.
             key={`profile ${pathname}`}
             email={email}
+            avatarUrl={avatarUrl}
             isSigningOut={isSigningOut}
             onSignOut={onSignOut}
+            onChangePhoto={onChangePhoto}
           />
         </header>
 

@@ -12,6 +12,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import Avatar from '../components/Avatar.tsx'
 import LoadError from '../components/LoadError.tsx'
 import OfflineNotice from '../components/OfflineNotice.tsx'
 import PageHeader from '../components/PageHeader.tsx'
@@ -92,14 +93,19 @@ function Summary({ products }: { products: ProductWithNames[] }) {
 }
 
 function HomePage() {
-  const { products } = useLayoutData()
+  const { products, avatarUrl } = useLayoutData()
   const { state, retry } = products
   // Read once on opening the page.
   const [now] = useState(() => new Date())
 
   return (
     <>
-      <PageHeader title={`${greeting(now)}, Joselin`} detail={formatLongDate(now)} />
+      <PageHeader
+        title={`${greeting(now)}, Joselin`}
+        // Decorative: the name is in the heading.
+        media={<Avatar url={avatarUrl} className="size-15 shadow-md ring-4 ring-card sm:size-18" />}
+        detail={formatLongDate(now)}
+      />
 
       <OfflineNotice />
 
