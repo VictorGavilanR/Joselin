@@ -1,0 +1,45 @@
+import { z } from 'zod'
+
+// Column limit: integer.
+export const MAX_QUANTITY = 2_147_483_647
+
+const QUANTITY_ERROR = 'Usa un número entero de 0 o más, sin puntos.'
+const DATE_ERROR = 'Revisa la fecha: el año debe estar entre 2000 y 2100.'
+
+function isQuantity(text: string) {
+  return /^\d*$/.test(text) && Number(text) <= MAX_QUANTITY
+}
+
+/** Empty counts as 0. */
+export const optionalQuantity = z
+  .string()
+  .trim()
+  .refine(isQuantity, QUANTITY_ERROR)
+  .transform(Number)
+
+/** Empty means no date. The year range catches typos such as year 26. */
+export const optionalDate = z
+  .string()
+  .refine((date) => date === '' || /^(20\d{2}|2100)-\d{2}-\d{2}$/.test(date), DATE_ERROR)
+
+export const addStockSchema = z.object({
+  quantity: z
+    .string()
+    .trim()
+    .refine((text) => isQuantity(text) && Number(text) > 0, 'Escribe una cantidad mayor que 0.')
+    .transform(Number),
+  expiry_date: optionalDate,
+})
+
+/** Correcting a batch: 0 is allowed, but it has to be written. */
+export const batchCorrectionSchema = z.object({
+  quantity: z
+    .string()
+    .trim()
+    .min(1, 'Escribe la cantidad.')
+    .pipe(optionalQuantity),
+  expiry_date: optionalDate,
+})
+
+export type BatchFormValues = z.input<typeof addStockSchema>
+export type BatchFormData = z.output<typeof addStockSchema>

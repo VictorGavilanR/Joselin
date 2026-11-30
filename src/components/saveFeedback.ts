@@ -1,0 +1,13 @@
+import { toast } from 'sonner'
+
+export const OFFLINE_ERROR =
+  'No hay conexión, así que no se guardó. Conéctate e inténtalo de nuevo.'
+
+/** Stays until dismissed: the user has to check whether the change was saved. */
+export function showUnconfirmedError(id: string, message: string) {
+  toast.error(message, {
+    id,
+    duration: Infinity,
+    action: { label: 'Entendido', onClick: () => {} },
+  })
+}
