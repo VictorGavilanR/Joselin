@@ -1,10 +1,15 @@
+import { zodResolver } from '@hookform/resolvers/zod'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
-import { useState, type SubmitEvent } from 'react'
+import { useRef, useState } from 'react'
+import { useForm } from 'react-hook-form'
 import {
   errorBoxClass,
   inputClass,
   primaryButtonClass,
 } from '../components/classNames.ts'
+import { errorProps } from '../components/errorProps.ts'
+import Field from '../components/Field.tsx'
+import { loginSchema, type LoginValues } from '../lib/loginSchema.ts'
 import { supabase } from '../lib/supabase.ts'
 
 const CONNECTION_ERROR =
@@ -26,68 +31,72 @@ function getErrorMessage(error: unknown) {
 }
 
 function LoginPage() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: '', password: '' },
+    reValidateMode: 'onSubmit',
+  })
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // Blocks a second submit that arrives before the disabled state is rendered.
+  const isSubmitLocked = useRef(false)
 
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function signIn(credentials: LoginValues) {
+    if (isSubmitLocked.current) return
+    isSubmitLocked.current = true
     setErrorMessage(null)
     setIsSubmitting(true)
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      })
+      const { error } = await supabase.auth.signInWithPassword(credentials)
       if (error) setErrorMessage(getErrorMessage(error))
     } catch (error) {
       setErrorMessage(getErrorMessage(error))
     } finally {
+      isSubmitLocked.current = false
       setIsSubmitting(false)
     }
   }
 
   return (
     <main className="flex min-h-svh flex-col items-center justify-center p-4">
-      <form onSubmit={handleSubmit} className="flex w-full max-w-sm flex-col gap-4">
+      <form
+        onSubmit={(event) => handleSubmit(signIn)(event)}
+        noValidate
+        className="flex w-full max-w-sm flex-col gap-4"
+      >
         <h1 className="text-center text-3xl font-semibold text-primary">Joselin</h1>
 
-        <div className="flex flex-col gap-1">
-          <label htmlFor="email" className="font-medium">
-            Correo
-          </label>
+        <Field id="email" label="Correo" error={errors.email?.message}>
           <input
             id="email"
-            name="email"
             type="email"
             autoComplete="username"
             autoCapitalize="none"
             required
             disabled={isSubmitting}
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
             className={inputClass}
+            {...register('email')}
+            {...errorProps('email', errors.email?.message)}
           />
-        </div>
+        </Field>
 
-        <div className="flex flex-col gap-1">
-          <label htmlFor="password" className="font-medium">
-            Contraseña
-          </label>
+        <Field id="password" label="Contraseña" error={errors.password?.message}>
           <input
             id="password"
-            name="password"
             type="password"
             autoComplete="current-password"
             required
             disabled={isSubmitting}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
             className={inputClass}
+            {...register('password')}
+            {...errorProps('password', errors.password?.message)}
           />
-        </div>
+        </Field>
 
         {errorMessage && (
           <p role="alert" className={errorBoxClass}>

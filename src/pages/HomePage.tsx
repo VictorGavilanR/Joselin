@@ -1,9 +1,6 @@
 import { useState } from 'react'
-import {
-  errorBoxClass,
-  primaryButtonClass,
-  secondaryButtonClass,
-} from '../components/classNames.ts'
+import { toast } from 'sonner'
+import { primaryButtonClass, secondaryButtonClass } from '../components/classNames.ts'
 import OfflineNotice from '../components/OfflineNotice.tsx'
 import ProductList from '../components/ProductList.tsx'
 import { supabase } from '../lib/supabase.ts'
@@ -15,29 +12,24 @@ type Editor = { product: Product | null }
 
 function HomePage() {
   const [editor, setEditor] = useState<Editor | null>(null)
-  const [wasSaved, setWasSaved] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
-  const [hasError, setHasError] = useState(false)
 
   async function handleSignOut() {
-    setHasError(false)
     setIsSigningOut(true)
 
     // Local scope clears this device's session even without a connection.
     const { error } = await supabase.auth.signOut({ scope: 'local' })
 
-    if (error) setHasError(true)
+    if (error) toast.error('No se pudo cerrar la sesión. Inténtalo de nuevo.')
     setIsSigningOut(false)
   }
 
   function openEditor(product: Product | null) {
-    setWasSaved(false)
     setEditor({ product })
     window.scrollTo(0, 0)
   }
 
-  function closeEditor(saved: boolean) {
-    setWasSaved(saved)
+  function closeEditor() {
     setEditor(null)
     window.scrollTo(0, 0)
   }
@@ -46,8 +38,8 @@ function HomePage() {
     return (
       <ProductFormPage
         product={editor.product}
-        onSaved={() => closeEditor(true)}
-        onCancel={() => closeEditor(false)}
+        onSaved={closeEditor}
+        onCancel={closeEditor}
       />
     )
   }
@@ -66,19 +58,7 @@ function HomePage() {
         </button>
       </header>
 
-      {hasError && (
-        <p role="alert" className={errorBoxClass}>
-          No se pudo cerrar la sesión. Inténtalo de nuevo.
-        </p>
-      )}
-
       <OfflineNotice />
-
-      {wasSaved && (
-        <p role="status" className="rounded-lg border-2 border-success bg-white p-3 font-medium">
-          Producto guardado.
-        </p>
-      )}
 
       <button type="button" onClick={() => openEditor(null)} className={primaryButtonClass}>
         Agregar producto
