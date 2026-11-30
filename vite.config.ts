@@ -15,8 +15,8 @@ export default defineConfig({
         lang: 'es',
         display: 'standalone',
         start_url: '/',
-        theme_color: '#ffffff',
-        background_color: '#ffffff',
+        theme_color: '#6d3b63',
+        background_color: '#faf8f6',
         // Placeholder icons until the visual identity is defined.
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
