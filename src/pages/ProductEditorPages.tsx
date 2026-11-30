@@ -78,9 +78,9 @@ function EditProduct({ id }: { id: string }) {
   return (
     <NotFoundState
       title="Producto no encontrado"
-      message="Este producto no existe o ya no está activo."
+      message="Este producto no existe o está desactivado. Si lo desactivaste, puedes reactivarlo en Desactivados."
       to={paths.products}
-      action="Ir a Productos"
+      action="Ir a la lista de productos"
     />
   )
 }

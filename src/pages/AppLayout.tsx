@@ -15,7 +15,9 @@ import type { ProductFormHandle } from './ProductFormPage.tsx'
 const SAVING_ERROR = 'Espera a que termine de guardarse antes de salir.'
 
 /** Both the new product form and the edit form. */
-const isFormPath = (path: string) => matchPath('/inventario/:id', path) !== null
+const isFormPath = (path: string) =>
+  matchPath('/inventario/:id', path) !== null &&
+  matchPath(paths.inactiveProducts, path) === null
 
 /** Shell around every signed-in page. Guards the product form on the way out. */
 function AppLayout() {

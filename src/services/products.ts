@@ -42,18 +42,26 @@ export async function listFormOptions() {
   return { brands, categories }
 }
 
-export async function listActiveProducts() {
+async function listProducts(isActive: boolean) {
   const { data, error } = await supabase
     .from('products')
     .select(
       '*, brand:brands(name), category:categories(name), batches:product_batches(quantity, expiry_date)',
     )
-    .eq('is_active', true)
+    .eq('is_active', isActive)
     .order('name')
     .overrideTypes<ProductWithNames[], { merge: false }>()
 
   if (error) throw error
   return data
+}
+
+export function listActiveProducts() {
+  return listProducts(true)
+}
+
+export function listInactiveProducts() {
+  return listProducts(false)
 }
 
 /** Saves the product and its first batch together, or neither. */
@@ -79,6 +87,20 @@ export async function updateProduct(id: string, changes: ProductFields) {
   const response = await supabase
     .from('products')
     .update(changes)
+    .eq('id', id)
+    .select('id')
+    .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
+    .single()
+
+  return toSaveResult(response)
+}
+
+/** Deactivates or reactivates a product. Products are never deleted. */
+export async function setProductActive(id: string, isActive: boolean) {
+  // `single` fails if no row was updated.
+  const response = await supabase
+    .from('products')
+    .update({ is_active: isActive })
     .eq('id', id)
     .select('id')
     .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
