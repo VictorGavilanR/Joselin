@@ -1,6 +1,7 @@
+import { CircleAlert, CircleCheck } from 'lucide-react'
 import { Toaster } from 'sonner'
 
-// Sonner ships unlayered styles, so the color utilities need `!` to apply.
+// Sonner ships unlayered styles, so the utilities need `!` to apply.
 function AppToaster() {
   return (
     <Toaster
@@ -9,12 +10,16 @@ function AppToaster() {
       offset={{ top: 72 }}
       mobileOffset={{ top: 72 }}
       containerAriaLabel="Avisos"
+      icons={{
+        success: <CircleCheck aria-hidden="true" className="size-5 text-success" />,
+        error: <CircleAlert aria-hidden="true" className="size-5 text-destructive" />,
+      }}
       toastOptions={{
         classNames: {
-          toast: 'text-base! bg-white! text-foreground!',
-          success: 'border-2! border-success!',
-          error: 'border-2! border-red-800! bg-red-50! text-red-800!',
-          actionButton: 'h-11! bg-primary! px-4! text-white!',
+          toast: 'font-sans! text-base! rounded-xl! bg-card! text-foreground! shadow-lg!',
+          success: 'border! border-success!',
+          error: 'border! border-destructive! text-destructive!',
+          actionButton: 'h-11! rounded-lg! bg-primary! px-4! text-base! text-primary-foreground!',
         },
       }}
     />

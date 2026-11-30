@@ -1,4 +1,5 @@
 import { RouterProvider } from 'react-router/dom'
+import Logo from './components/Logo.tsx'
 import { useSession } from './hooks/useSession.ts'
 import { EmailContext } from './lib/emailContext.ts'
 import LoginPage from './pages/LoginPage.tsx'
@@ -9,8 +10,11 @@ function App() {
 
   if (session === undefined) {
     return (
-      <main className="flex min-h-svh items-center justify-center p-4">
-        <p role="status">Cargando…</p>
+      <main className="flex min-h-svh flex-col items-center justify-center gap-3 p-4">
+        <Logo variant="emblem" className="h-20 w-auto" />
+        <p role="status" className="animate-pulse text-muted-foreground">
+          Cargando…
+        </p>
       </main>
     )
   }

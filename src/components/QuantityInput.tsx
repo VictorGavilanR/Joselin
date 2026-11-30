@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
+import { Input } from '@/components/ui/input'
 import { MAX_QUANTITY } from '../lib/stockSchema.ts'
-import { inputClass } from './classNames.ts'
 
 const DIGITS = new RegExp(`^\\d{0,${String(MAX_QUANTITY).length}}$`)
 
@@ -15,10 +15,9 @@ type QuantityInputProps = Omit<ComponentProps<'input'>, 'value' | 'onChange'> & 
  */
 function QuantityInput({ onChange, ...props }: QuantityInputProps) {
   return (
-    <input
+    <Input
       {...props}
       inputMode="numeric"
-      className={inputClass}
       onChange={(event) => {
         if (DIGITS.test(event.target.value)) onChange(event.target.value)
       }}

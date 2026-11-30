@@ -1,0 +1,127 @@
+// Headless Chrome over the DevTools protocol, with a stubbed Supabase.
+import { spawn } from 'node:child_process'
+import { writeFileSync, mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+export const BASE = 'http://localhost:5199'
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+const brands = [{ id: 'b1', name: 'Ésika' }, { id: 'b2', name: 'Avon' }]
+const categories = [{ id: 'c1', name: 'Maquillaje' }, { id: 'c2', name: 'Perfumes' }, { id: 'c3', name: 'Otros' }]
+const p = (id, name, brand, category, price, qty, batches) => ({
+  id, name, brand_id: brand === 'Ésika' ? 'b1' : 'b2', category_id: category ? 'c1' : null, description: null,
+  purchase_price: 3000, sale_price: price, stock_quantity: qty, is_active: true,
+  brand: { name: brand }, category: category ? { name: category } : null, batches,
+})
+export const PRODUCTS = [
+  p('p1', 'Labial mate color frambuesa de larga duración', 'Ésika', 'Maquillaje', 5990, 8, [{ quantity: 8, expiry_date: '2027-01-15' }]),
+  p('p2', 'Máscara de pestañas', 'Avon', 'Maquillaje', 7490, 3, [{ quantity: 3, expiry_date: '2026-10-02' }]),
+  p('p3', 'Perfume Vibranza 45 ml', 'Ésika', 'Perfumes', 18990, 12, [{ quantity: 12, expiry_date: '2028-05-01' }]),
+  p('p4', 'Crema de manos', 'Avon', null, 3500, 0, []),
+]
+export const state = { products: PRODUCTS, mode: {}, log: [] }
+
+export async function launch(width, height, { session = true } = {}) {
+  const profile = mkdtempSync(join(tmpdir(), 'joselin-chrome-'))
+  const chrome = spawn('google-chrome', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', '--lang=es-CL', 'about:blank'])
+  const port = await new Promise((resolve) => chrome.stderr.on('data', (d) => { const m = String(d).match(/ws:\/\/127\.0\.0\.1:(\d+)/); if (m) resolve(m[1]) }))
+  const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json()
+  const ws = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl)
+  await new Promise((r) => (ws.onopen = r))
+  let id = 0
+  const pending = new Map()
+  const errors = [], external = []
+  const send = (method, params = {}) => new Promise((resolve, reject) => { pending.set(++id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params })) })
+
+  async function respond({ requestId, request }) {
+    const url = new URL(request.url)
+    const headers = [{ name: 'Access-Control-Allow-Origin', value: '*' }, { name: 'Access-Control-Allow-Headers', value: '*' }, { name: 'Access-Control-Allow-Methods', value: '*' }, { name: 'Content-Type', value: 'application/json' }]
+    const reply = (code, body) => send('Fetch.fulfillRequest', { requestId, responseCode: code, responseHeaders: headers, body: Buffer.from(body === undefined ? '' : JSON.stringify(body)).toString('base64') })
+    if (request.method === 'OPTIONS') return reply(200)
+    state.log.push(`${request.method} ${url.pathname}`)
+    const m = state.mode
+    if (m.delay) await sleep(m.delay)
+    const path = url.pathname
+    if (path === '/auth/v1/token') return reply(400, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials' })
+    if (path.startsWith('/auth/')) return reply(204)
+    if (request.method === 'GET') {
+      if (m.hang) return
+      if (m.fail) return reply(500, { message: 'stub failure' })
+      if (path.endsWith('/products')) return reply(200, state.products)
+      if (path.endsWith('/brands')) return reply(200, brands)
+      if (path.endsWith('/categories')) return reply(200, categories)
+      if (path.endsWith('/product_batches')) return reply(200, [
+        { id: 'l1', product_id: 'p1', quantity: 5, expiry_date: '2027-01-15' },
+        { id: 'l2', product_id: 'p1', quantity: 3, expiry_date: null },
+      ])
+    }
+    if (m.writeStatus) return reply(m.writeStatus, { message: 'stub' })
+    if (path.includes('/rpc/')) return reply(200, null)
+    return reply(request.method === 'POST' ? 201 : 200, { id: 'x' })
+  }
+
+  ws.onmessage = (event) => {
+    const msg = JSON.parse(event.data)
+    if (msg.id) { const w = pending.get(msg.id); pending.delete(msg.id); return msg.error ? w.reject(new Error(msg.error.message)) : w.resolve(msg.result) }
+    if (msg.method === 'Fetch.requestPaused') respond(msg.params).catch(() => {})
+    if (msg.method === 'Network.requestWillBeSent') { const u = msg.params.request.url; if (!u.startsWith(BASE) && !u.startsWith('data:') && !u.startsWith('http://stub.invalid') && !u.startsWith('about:') && !u.startsWith('chrome')) external.push(u) }
+    if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text)
+    if (msg.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(msg.params.type)) errors.push(msg.params.args.map((a) => a.value ?? a.description).join(' '))
+    if (msg.method === 'Page.javascriptDialogOpening') { state.log.push(`dialog ${msg.params.type}`); send('Page.handleJavaScriptDialog', { accept: false }) }
+  }
+
+  await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable')
+  await send('Network.setBypassServiceWorker', { bypass: true })
+  await send('Fetch.enable', { patterns: [{ urlPattern: 'http://stub.invalid/*' }] })
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 })
+  if (width < 600) await send('Emulation.setTouchEmulationEnabled', { enabled: false })
+  if (session) {
+    const value = JSON.stringify({ access_token: 'stub.stub.stub', refresh_token: 'stub', token_type: 'bearer', expires_in: 36000, expires_at: Math.floor(Date.now() / 1000) + 36000, user: { id: 'u1', email: 'demo@example.com', aud: 'authenticated', role: 'authenticated' } })
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: `if (!sessionStorage.getItem('seeded')) { localStorage.setItem('sb-stub-auth-token', ${JSON.stringify(value)}); sessionStorage.setItem('seeded', '1') }` })
+  }
+
+  const ev = async (expression) => {
+    const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception.description)
+    return r.result.value
+  }
+  const find = (sel, text) => `[...document.querySelectorAll(${JSON.stringify(sel)})].find(e => e.getClientRects().length && (${JSON.stringify(text ?? null)} === null || (e.getAttribute('aria-label') ?? e.textContent).trim().startsWith(${JSON.stringify(text ?? '')})))`
+  const page = {
+    errors, external, send, ev, chrome,
+    async goto(path) { await send('Page.navigate', { url: BASE + path }); await sleep(700) },
+    async click(sel, text, wait = 450) {
+      const box = await ev(`(() => { const e = ${find(sel, text)}; if (!e) return null; e.scrollIntoView({block:'center'}); const r = e.getBoundingClientRect(); const x = r.x + r.width/2, y = r.y + r.height/2; const hit = document.elementFromPoint(x,y); return {x, y, ok: e === hit || e.contains(hit), hit: hit?.outerHTML.slice(0,120)} })()`)
+      if (!box) throw new Error(`not found: ${sel} ${text ?? ''}`)
+      if (!box.ok) console.log(`  (obscured: ${sel} ${text ?? ''} by ${box.hit})`)
+      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: box.x, y: box.y, button: 'left', clickCount: 1 })
+      await sleep(wait)
+    },
+    async clickAt(x, y, wait = 450) {
+      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })
+      await sleep(wait)
+    },
+    async key(key, wait = 300) {
+      const codes = { Escape: 27, Tab: 9, Enter: 13, Backspace: 8 }
+      const base = { key, code: key, windowsVirtualKeyCode: codes[key], text: key === 'Enter' ? '\r' : undefined }
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', ...base }); await send('Input.dispatchKeyEvent', { type: 'keyUp', ...base }); await sleep(wait)
+    },
+    async type(sel, text) { await ev(`document.querySelector(${JSON.stringify(sel)}).focus()`); for (const ch of text) await send('Input.insertText', { text: ch }); await sleep(100) },
+    async paste(sel, text) { await ev(`document.querySelector(${JSON.stringify(sel)}).focus()`); await send('Input.insertText', { text }); await sleep(100) },
+    value: (sel) => ev(`document.querySelector(${JSON.stringify(sel)}).value`),
+    focused: () => ev(`(() => { const e = document.activeElement; return e.tagName.toLowerCase() + (e.id && !e.id.startsWith('base-ui') ? '#' + e.id : '') + ' "' + (e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0,40) + '"' })()`),
+    path: () => ev('location.pathname'),
+    text: () => ev('document.body.innerText'),
+    has: async (t) => (await ev('document.body.innerText')).includes(t),
+    dialog: () => ev(`!!document.querySelector('[role=alertdialog]')`),
+    async back(wait = 600) { await ev('history.back()'); await sleep(wait) },
+    async shot(path, full = true) {
+      const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: full })
+      writeFileSync(path, Buffer.from(r.data, 'base64'))
+    },
+    overflow: () => ev('document.documentElement.scrollWidth - innerWidth'),
+    small: () => ev(`[...document.querySelectorAll('a,button,input,select,textarea')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && (r.height < 44 || r.width < 44) && e.getAttribute('aria-hidden') !== 'true' }).map(e => (e.getAttribute('aria-label') ?? e.textContent).trim().slice(0,30) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height))`),
+    close() { ws.close(); chrome.kill() },
+  }
+  return page
+}
