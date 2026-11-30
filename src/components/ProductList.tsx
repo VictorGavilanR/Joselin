@@ -1,40 +1,49 @@
-import { useLoad } from '../hooks/useLoad.ts'
+import { Link } from 'react-router'
+import type { LoadState } from '../hooks/useLoad.ts'
 import { formatCLP } from '../lib/currency.ts'
 import { nearestExpiry } from '../lib/date.ts'
-import { listActiveProducts } from '../services/products.ts'
+import { FROM_LIST, paths } from '../lib/routes.ts'
+import { matchesSearch } from '../lib/search.ts'
 import type { ProductWithNames } from '../types/product.ts'
 import ExpiryInfo from './ExpiryInfo.tsx'
 import LoadError from './LoadError.tsx'
 
 interface ProductListProps {
-  onSelect: (product: ProductWithNames) => void
+  products: LoadState<ProductWithNames[]>
+  /** Filters by name. */
+  query: string
+  onRetry: () => void
 }
 
-function ProductList({ onSelect }: ProductListProps) {
-  const { state, retry } = useLoad(listActiveProducts)
-
-  if (state.status === 'loading') {
+function ProductList({ products, query, onRetry }: ProductListProps) {
+  if (products.status === 'loading') {
     return <p role="status">Cargando productos…</p>
   }
 
-  if (state.status === 'error') {
-    return <LoadError message="No se pudieron cargar los productos." onRetry={retry} />
+  if (products.status === 'error') {
+    return <LoadError message="No se pudieron cargar los productos." onRetry={onRetry} />
   }
 
-  if (state.data.length === 0) {
+  if (products.data.length === 0) {
     return <p>Todavía no hay productos. Agrega el primero.</p>
+  }
+
+  const matches = products.data.filter((product) => matchesSearch(product.name, query))
+
+  if (matches.length === 0) {
+    return <p role="status">No hay productos con ese nombre.</p>
   }
 
   return (
     <ul className="flex flex-col gap-2">
-      {state.data.map((product) => {
+      {matches.map((product) => {
         const expiry = nearestExpiry(product.batches)
 
         return (
           <li key={product.id}>
-            <button
-              type="button"
-              onClick={() => onSelect(product)}
+            <Link
+              to={paths.product(product.id)}
+              state={FROM_LIST}
               className="flex w-full items-center justify-between gap-3 rounded-lg border border-secondary bg-white p-3 text-left"
             >
               <span className="flex min-w-0 flex-col">
@@ -51,7 +60,7 @@ function ProductList({ onSelect }: ProductListProps) {
                 </span>
                 <span className="text-sm">Cantidad: {product.stock_quantity}</span>
               </span>
-            </button>
+            </Link>
           </li>
         )
       })}

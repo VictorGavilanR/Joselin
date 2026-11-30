@@ -8,3 +8,11 @@ export const primaryButtonClass =
 
 export const secondaryButtonClass =
   'h-12 rounded-lg border border-primary px-6 font-semibold text-primary disabled:opacity-60'
+
+export const iconButtonClass =
+  'flex size-11 shrink-0 items-center justify-center rounded-lg text-primary'
+
+// For links that look like buttons.
+export const primaryLinkClass = `${primaryButtonClass} flex shrink-0 items-center justify-center`
+
+export const secondaryLinkClass = `${secondaryButtonClass} flex shrink-0 items-center justify-center`

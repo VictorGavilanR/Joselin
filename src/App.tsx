@@ -1,6 +1,8 @@
+import { RouterProvider } from 'react-router/dom'
 import { useSession } from './hooks/useSession.ts'
-import HomePage from './pages/HomePage.tsx'
+import { EmailContext } from './lib/emailContext.ts'
 import LoginPage from './pages/LoginPage.tsx'
+import { router } from './router.tsx'
 
 function App() {
   const session = useSession()
@@ -13,7 +15,14 @@ function App() {
     )
   }
 
-  return session ? <HomePage /> : <LoginPage />
+  // Signed out, the address stays, so signing in opens the page that was asked for.
+  if (!session) return <LoginPage />
+
+  return (
+    <EmailContext value={session.user.email}>
+      <RouterProvider router={router} />
+    </EmailContext>
+  )
 }
 
 export default App

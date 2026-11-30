@@ -48,3 +48,16 @@ export function isIncompleteDate(inputId: string) {
   const input = document.getElementById(inputId)
   return input instanceof HTMLInputElement && input.validity.badInput
 }
+
+const longDateFormat = new Intl.DateTimeFormat('es-CL', { dateStyle: 'full' })
+
+/** Today in words, from the device's local time. */
+export function formatLongDate(date: Date) {
+  return longDateFormat.format(date)
+}
+
+export function greeting(date: Date) {
+  const hour = date.getHours()
+  if (hour >= 5 && hour < 12) return 'Buenos días'
+  return hour >= 12 && hour < 20 ? 'Buenas tardes' : 'Buenas noches'
+}

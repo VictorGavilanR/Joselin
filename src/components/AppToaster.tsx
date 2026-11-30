@@ -5,7 +5,10 @@ function AppToaster() {
   return (
     <Toaster
       position="top-right"
-      containerAriaLabel="Notificaciones"
+      // Below the top bar, so a toast does not cover its buttons.
+      offset={{ top: 72 }}
+      mobileOffset={{ top: 72 }}
+      containerAriaLabel="Avisos"
       toastOptions={{
         classNames: {
           toast: 'text-base! bg-white! text-foreground!',

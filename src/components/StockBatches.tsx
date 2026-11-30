@@ -27,14 +27,31 @@ interface SaveMessages {
   toastId: string
 }
 
+export interface StockStatus {
+  /** A stock change is being written. */
+  isSaving: boolean
+  /** Something typed here is not saved. */
+  hasChanges: boolean
+  /** Saving, changed or with a correction open. */
+  hasPending: boolean
+}
+
 interface CorrectionFormProps {
   batch: ProductBatch
   disabled: boolean
   onSubmit: (stock: BatchStock) => void
   onCancel: () => void
+  /** Reports whether the batch was modified; `false` again on closing. */
+  onDirtyChange: (isDirty: boolean) => void
 }
 
-function CorrectionForm({ batch, disabled, onSubmit, onCancel }: CorrectionFormProps) {
+function CorrectionForm({
+  batch,
+  disabled,
+  onSubmit,
+  onCancel,
+  onDirtyChange,
+}: CorrectionFormProps) {
   const form = useForm<BatchFormValues, unknown, BatchFormData>({
     resolver: zodResolver(batchCorrectionSchema),
     defaultValues: {
@@ -42,6 +59,12 @@ function CorrectionForm({ batch, disabled, onSubmit, onCancel }: CorrectionFormP
       expiry_date: batch.expiry_date ?? '',
     },
   })
+  const { isDirty } = form.formState
+
+  useEffect(() => {
+    onDirtyChange(isDirty)
+    return () => onDirtyChange(false)
+  }, [isDirty, onDirtyChange])
 
   return (
     <BatchForm
@@ -63,12 +86,17 @@ function CorrectionForm({ batch, disabled, onSubmit, onCancel }: CorrectionFormP
 
 interface StockBatchesProps {
   productId: string
-  /** True while there is a stock change being written, saved or not yet saved. */
-  onPendingChange: (hasPending: boolean) => void
+  onStatusChange: (status: StockStatus) => void
+  /** Called after a write that changed, or may have changed, the stock. */
+  onStockChanged: () => void
 }
 
 /** Stock of an existing product. Every change here is saved on its own. */
-function StockBatches({ productId, onPendingChange }: StockBatchesProps) {
+function StockBatches({
+  productId,
+  onStatusChange,
+  onStockChanged,
+}: StockBatchesProps) {
   const load = useCallback(() => listBatches(productId), [productId])
   const { state, retry } = useLoad(load)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -82,10 +110,13 @@ function StockBatches({ productId, onPendingChange }: StockBatchesProps) {
   })
   const { isDirty } = addForm.formState
 
+  const [isCorrectionDirty, setIsCorrectionDirty] = useState(false)
+
+  const hasChanges = isDirty || isCorrectionDirty
   const hasPending = isSaving || isDirty || editingId !== null
   useEffect(() => {
-    onPendingChange(hasPending)
-  }, [hasPending, onPendingChange])
+    onStatusChange({ isSaving, hasChanges, hasPending })
+  }, [isSaving, hasChanges, hasPending, onStatusChange])
 
   /** Returns the result, or `null` if nothing was sent. */
   async function saveStock(
@@ -117,6 +148,8 @@ function StockBatches({ productId, onPendingChange }: StockBatchesProps) {
     } else {
       showUnconfirmedError(messages.toastId, messages.unconfirmed)
     }
+
+    if (result !== 'rejected') onStockChanged()
 
     isSaveLocked.current = false
     setIsSaving(false)
@@ -205,6 +238,7 @@ function StockBatches({ productId, onPendingChange }: StockBatchesProps) {
                       disabled={isSaving}
                       onSubmit={(stock) => correct(batch.id, stock)}
                       onCancel={() => setEditingId(null)}
+                      onDirtyChange={setIsCorrectionDirty}
                     />
                   ) : (
                     <button

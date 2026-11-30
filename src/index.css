@@ -12,6 +12,11 @@
 }
 
 @layer base {
+  /* Keeps focused fields from scrolling under the sticky top bar. */
+  html {
+    scroll-padding-top: 5rem;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);

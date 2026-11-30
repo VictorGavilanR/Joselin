@@ -1,0 +1,139 @@
+import { use, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { matchPath, Outlet, useBlocker, useLocation } from 'react-router'
+import { toast } from 'sonner'
+import AppShell from '../components/AppShell.tsx'
+import DiscardDialog from '../components/DiscardDialog.tsx'
+import NotificationsMenu from '../components/NotificationsMenu.tsx'
+import type { LayoutData } from '../hooks/useLayoutData.ts'
+import { useLoad } from '../hooks/useLoad.ts'
+import { EmailContext } from '../lib/emailContext.ts'
+import { paths } from '../lib/routes.ts'
+import { supabase } from '../lib/supabase.ts'
+import { listActiveProducts } from '../services/products.ts'
+import type { ProductFormHandle } from './ProductFormPage.tsx'
+
+const SAVING_ERROR = 'Espera a que termine de guardarse antes de salir.'
+
+/** Both the new product form and the edit form. */
+const isFormPath = (path: string) => matchPath('/inventario/:id', path) !== null
+
+/** Shell around every signed-in page. Guards the product form on the way out. */
+function AppLayout() {
+  const email = use(EmailContext)
+  const { pathname } = useLocation()
+  const products = useLoad(listActiveProducts)
+  const [query, setQuery] = useState('')
+  const [isSigningOut, setIsSigningOut] = useState(false)
+  const formRef = useRef<ProductFormHandle>(null)
+  const mainRef = useRef<HTMLElement>(null)
+  const discardDialogRef = useRef<HTMLDialogElement>(null)
+  const previousPath = useRef(pathname)
+
+  const leaveStatus = () => formRef.current?.getLeaveStatus() ?? 'clean'
+
+  // Links and the browser's back and forward buttons all pass through here.
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      currentLocation.pathname !== nextLocation.pathname && leaveStatus() !== 'clean',
+  )
+
+  function showSavingError() {
+    toast.error(SAVING_ERROR, { id: 'leave-blocked' })
+  }
+
+  function askToDiscard() {
+    const dialog = discardDialogRef.current
+    if (!dialog) return
+
+    // Escape leaves the value as it is, so it must start empty.
+    dialog.returnValue = ''
+    if (!dialog.open) dialog.showModal()
+  }
+
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return
+
+    const status = formRef.current?.getLeaveStatus() ?? 'clean'
+    if (status === 'unsaved') {
+      askToDiscard()
+    } else if (status === 'saving') {
+      showSavingError()
+      blocker.reset()
+    } else {
+      blocker.proceed()
+    }
+  }, [blocker])
+
+  // Before the paint, so the new page never shows what was there before.
+  useLayoutEffect(() => {
+    const previous = previousPath.current
+    if (previous === pathname) return
+    previousPath.current = pathname
+
+    // Leaving a form reloads, to show its changes.
+    if (isFormPath(previous)) {
+      if (isFormPath(pathname)) products.refresh()
+      else products.retry()
+    }
+
+    mainRef.current?.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+  }, [pathname, products])
+
+  async function signOut() {
+    setIsSigningOut(true)
+
+    // Local scope clears this device's session even without a connection.
+    const { error } = await supabase.auth.signOut({ scope: 'local' })
+
+    if (error) toast.error('No se pudo cerrar la sesión. Inténtalo de nuevo.')
+    setIsSigningOut(false)
+  }
+
+  // Signing out is not a navigation, so the blocker does not see it.
+  function requestSignOut() {
+    const status = leaveStatus()
+
+    if (status === 'saving') showSavingError()
+    else if (status === 'unsaved') askToDiscard()
+    else signOut()
+  }
+
+  /** The dialog was opened by a blocked navigation or else by signing out. */
+  function handleDiscardAnswer(discard: boolean) {
+    if (blocker.state === 'blocked') {
+      if (discard) blocker.proceed()
+      else blocker.reset()
+    } else if (discard) {
+      signOut()
+    }
+  }
+
+  const context: LayoutData = { products, query, setQuery, formRef }
+
+  return (
+    <>
+      <AppShell
+        email={email}
+        isSigningOut={isSigningOut}
+        onSignOut={requestSignOut}
+        search={pathname === paths.products ? { value: query, onChange: setQuery } : null}
+        mainRef={mainRef}
+        notifications={
+          <NotificationsMenu
+            // Closes the panel when the page changes.
+            key={`notifications ${pathname}`}
+            products={products.state}
+            onRetry={products.retry}
+          />
+        }
+      >
+        <Outlet context={context} />
+      </AppShell>
+
+      <DiscardDialog ref={discardDialogRef} onAnswer={handleDiscardAnswer} />
+    </>
+  )
+}
+
+export default AppLayout
