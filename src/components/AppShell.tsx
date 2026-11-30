@@ -1,5 +1,7 @@
 import {
   Archive,
+  Boxes,
+  ChevronDown,
   House,
   LogOut,
   Menu,
@@ -23,6 +25,9 @@ import ProfileMenu from './ProfileMenu.tsx'
 // Matches Tailwind's `md`, where the sidebar becomes persistent.
 const DESKTOP_QUERY = '(min-width: 48rem)'
 
+/** Pages listed under "Inventario", including the product form. */
+const isInventoryPath = (path: string) => matchPath(`${paths.products}/*`, path) !== null
+
 const navLinkClass =
   'flex h-12 items-center gap-3 rounded-lg px-3 font-semibold text-primary transition-colors hover:bg-muted aria-[current]:bg-primary aria-[current]:text-primary-foreground'
 
@@ -36,8 +41,16 @@ interface SidebarProps {
 function Sidebar({ isSigningOut, onNavigate, onSignOut }: SidebarProps) {
   const { pathname } = useLocation()
   const groupId = useId()
+  const submenuId = useId()
+  // Open on inventory pages; the user can open and close it meanwhile.
+  const [isInventoryOpen, setIsInventoryOpen] = useState(() => isInventoryPath(pathname))
+  const [menuPath, setMenuPath] = useState(pathname)
+  if (menuPath !== pathname) {
+    setMenuPath(pathname)
+    setIsInventoryOpen(isInventoryPath(pathname))
+  }
   const current = (path: string) => (matchPath(path, pathname) ? 'page' : undefined)
-  // A product being edited belongs to "Productos".
+  // A product being edited belongs to "Lista de productos".
   const productsCurrent =
     current(paths.products) ??
     (matchPath(paths.product(':id'), pathname) &&
@@ -70,12 +83,33 @@ function Sidebar({ isSigningOut, onNavigate, onSignOut }: SidebarProps) {
       </p>
       <nav aria-label="Principal" className="flex flex-1 flex-col gap-4">
         {link(paths.home, 'Inicio', House, current(paths.home))}
-        <div className="border-t pt-3">
-          <p id={groupId} className="px-3 pb-2 text-sm font-medium text-muted-foreground">
+        <div className="flex flex-col gap-1">
+          <button
+            type="button"
+            id={groupId}
+            aria-expanded={isInventoryOpen}
+            aria-controls={submenuId}
+            onClick={() => setIsInventoryOpen((open) => !open)}
+            className={cn(navLinkClass, 'w-full shrink-0 text-left')}
+          >
+            <Boxes aria-hidden="true" className="size-5 shrink-0" />
             Inventario
-          </p>
-          <ul aria-labelledby={groupId} className="flex flex-col gap-1">
-            <li>{link(paths.products, 'Productos', Package, productsCurrent)}</li>
+            <ChevronDown
+              aria-hidden="true"
+              className={cn(
+                'ml-auto size-5 shrink-0 transition-transform',
+                isInventoryOpen && 'rotate-180',
+              )}
+            />
+          </button>
+          <ul
+            id={submenuId}
+            aria-labelledby={groupId}
+            hidden={!isInventoryOpen}
+            // A short indent: the longest label must fit on one line.
+            className="ml-3 flex flex-col gap-1 border-l pl-1"
+          >
+            <li>{link(paths.products, 'Lista de productos', Package, productsCurrent)}</li>
             <li>
               {link(paths.newProduct, 'Añadir producto', PackagePlus, current(paths.newProduct))}
             </li>
