@@ -3,10 +3,11 @@ import { Controller, type UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { isIncompleteDate } from '../lib/date.ts'
-import type { BatchFormData, BatchFormValues } from '../lib/stockSchema.ts'
+import { MAX_UNIT_COST, type BatchFormData, type BatchFormValues } from '../lib/stockSchema.ts'
 import type { BatchStock } from '../types/product.ts'
 import { errorProps } from './errorProps.ts'
 import Field from './Field.tsx'
+import PriceInput from './PriceInput.tsx'
 import QuantityInput from './QuantityInput.tsx'
 
 interface BatchFormProps {
@@ -19,7 +20,7 @@ interface BatchFormProps {
   children: ReactNode
 }
 
-/** Quantity and optional expiry date of one batch, with its own submit. */
+/** Quantity, optional purchase price per unit and optional expiry date of one batch, with its own submit. */
 function BatchForm({ idPrefix, form, disabled, onSubmit, children }: BatchFormProps) {
   const {
     control,
@@ -29,14 +30,15 @@ function BatchForm({ idPrefix, form, disabled, onSubmit, children }: BatchFormPr
   } = form
   const quantityId = `${idPrefix}-quantity`
   const dateId = `${idPrefix}-expiry_date`
+  const costId = `${idPrefix}-unit_cost`
 
-  function submit({ quantity, expiry_date }: BatchFormData) {
+  function submit({ quantity, expiry_date, unit_cost }: BatchFormData) {
     if (isIncompleteDate(dateId)) {
       toast.error('La fecha está incompleta. Complétala o bórrala.')
       return
     }
 
-    onSubmit({ quantity, expiry_date: expiry_date || null })
+    onSubmit({ quantity, expiry_date: expiry_date || null, unit_cost })
   }
 
   return (
@@ -52,6 +54,25 @@ function BatchForm({ idPrefix, form, disabled, onSubmit, children }: BatchFormPr
                 id={quantityId}
                 required
                 {...errorProps(quantityId, errors.quantity?.message)}
+              />
+            )}
+          />
+        </Field>
+
+        <Field
+          id={costId}
+          label="Precio de compra por unidad (opcional)"
+          error={errors.unit_cost?.message}
+        >
+          <Controller
+            control={control}
+            name="unit_cost"
+            render={({ field }) => (
+              <PriceInput
+                {...field}
+                id={costId}
+                max={MAX_UNIT_COST}
+                {...errorProps(costId, errors.unit_cost?.message)}
               />
             )}
           />

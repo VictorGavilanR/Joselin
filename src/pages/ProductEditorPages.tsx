@@ -1,35 +1,27 @@
 import { useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { Skeleton } from '@/components/ui/skeleton'
+import { LoadingStatus } from '../components/Spinner.tsx'
 import LoadError from '../components/LoadError.tsx'
 import NotFoundState from '../components/NotFoundState.tsx'
+import { useCloseForm } from '../hooks/useCloseForm.ts'
 import { useLayoutData } from '../hooks/useLayoutData.ts'
-import { FROM_LIST, paths } from '../lib/routes.ts'
+import { NO_FILTERS } from '../lib/productFilters.ts'
+import { paths } from '../lib/routes.ts'
 import type { ProductWithNames } from '../types/product.ts'
 import ProductFormPage from './ProductFormPage.tsx'
 
-/** Closes a form: back to the list it came from, or in its place. */
-function useCloseForm() {
-  const navigate = useNavigate()
-  const { state } = useLocation()
-
-  return () => {
-    if (state?.fromList === FROM_LIST.fromList) navigate(-1)
-    else navigate(paths.products, { replace: true })
-  }
-}
-
 export function NewProductPage() {
-  const { products, setQuery, formRef } = useLayoutData()
-  const close = useCloseForm()
+  const { products, setFilters, formRef } = useLayoutData()
+  const close = useCloseForm(paths.products)
 
   return (
     <ProductFormPage
       ref={formRef}
       product={null}
       onSaved={() => {
-        // The search could hide the new product.
-        setQuery('')
+        // The search or a filter could hide the new product.
+        setFilters(NO_FILTERS)
         close()
       }}
       onCancel={close}
@@ -40,7 +32,7 @@ export function NewProductPage() {
 
 function EditProduct({ id }: { id: string }) {
   const { products, formRef } = useLayoutData()
-  const close = useCloseForm()
+  const close = useCloseForm(paths.products)
   const { state } = products
   const found =
     state.status === 'ready' ? state.data.find((product) => product.id === id) : undefined
@@ -63,11 +55,10 @@ function EditProduct({ id }: { id: string }) {
 
   if (state.status === 'loading') {
     return (
-      <div role="status" className="mx-auto flex w-full max-w-2xl flex-col gap-5">
-        <span className="sr-only">Cargando producto…</span>
+      <LoadingStatus label="Cargando producto…" className="mx-auto w-full max-w-2xl gap-5">
         <Skeleton className="h-9 w-56" />
         <Skeleton className="h-96 rounded-xl" />
-      </div>
+      </LoadingStatus>
     )
   }
 

@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import { expiryStatus, formatDate } from '../lib/date.ts'
+import { BADGE_ENTER } from '../lib/motion.ts'
 
 const badges = {
   expired: { text: 'Vencido', variant: 'destructive' },
@@ -23,7 +24,11 @@ function ExpiryInfo({ date, prefixClassName }: ExpiryInfoProps) {
         <span className={prefixClassName}>Vence: </span>
         {formatDate(date)}
       </span>
-      {badge && <Badge variant={badge.variant}>{badge.text}</Badge>}
+      {badge && (
+        <Badge variant={badge.variant} className={BADGE_ENTER}>
+          {badge.text}
+        </Badge>
+      )}
     </span>
   )
 }

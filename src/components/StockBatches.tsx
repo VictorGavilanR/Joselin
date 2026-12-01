@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useLoad } from '../hooks/useLoad.ts'
+import { formatCLP } from '../lib/currency.ts'
 import {
   addStockSchema,
   batchCorrectionSchema,
@@ -21,6 +22,7 @@ import BatchForm from './BatchForm.tsx'
 import ExpiryInfo from './ExpiryInfo.tsx'
 import Field from './Field.tsx'
 import LoadError from './LoadError.tsx'
+import { LoadingStatus, Spinner } from './Spinner.tsx'
 import { OFFLINE_ERROR, showUnconfirmedError } from './saveFeedback.ts'
 
 interface SaveMessages {
@@ -61,6 +63,7 @@ function CorrectionForm({
     defaultValues: {
       quantity: String(batch.quantity),
       expiry_date: batch.expiry_date ?? '',
+      unit_cost: batch.unit_cost == null ? '' : String(batch.unit_cost),
     },
   })
   const { isDirty } = form.formState
@@ -112,7 +115,7 @@ function StockBatches({
 
   const addForm = useForm<BatchFormValues, unknown, BatchFormData>({
     resolver: zodResolver(addStockSchema),
-    defaultValues: { quantity: '', expiry_date: '' },
+    defaultValues: { quantity: '', expiry_date: '', unit_cost: '' },
   })
   const { isDirty } = addForm.formState
 
@@ -208,11 +211,10 @@ function StockBatches({
       <Card>
         <CardContent className="gap-5">
           {state.status === 'loading' && (
-            <div role="status" className="flex flex-col gap-3">
-              <span className="sr-only">Cargando stock…</span>
+            <LoadingStatus label="Cargando stock…">
               <Skeleton className="h-12" />
               <Skeleton className="h-24" />
-            </div>
+            </LoadingStatus>
           )}
 
           {state.status === 'error' && (
@@ -253,6 +255,11 @@ function StockBatches({
                             Sin fecha de vencimiento
                           </span>
                         )}
+                        <span className="text-sm text-muted-foreground tabular-nums">
+                          {batch.unit_cost == null
+                            ? 'Sin precio de compra por unidad'
+                            : `Precio de compra por unidad: ${formatCLP(batch.unit_cost)}`}
+                        </span>
                       </div>
 
                       {editingId === batch.id ? (
@@ -294,7 +301,7 @@ function StockBatches({
             >
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button type="submit">
-                  <Plus aria-hidden="true" />
+                  {isSaving ? <Spinner /> : <Plus aria-hidden="true" />}
                   {isSaving ? 'Guardando…' : 'Agregar stock'}
                 </Button>
                 {isDirty && (

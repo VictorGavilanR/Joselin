@@ -3,9 +3,11 @@ import { ArrowLeft } from 'lucide-react'
 import {
   useCallback,
   useEffect,
+  useId,
   useImperativeHandle,
   useRef,
   useState,
+  type ReactNode,
   type Ref,
 } from 'react'
 import { Controller, useForm, type FieldErrors } from 'react-hook-form'
@@ -16,24 +18,28 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
-import DeactivateProduct from '../components/DeactivateProduct.tsx'
+import { PRODUCT_DEACTIVATION } from '../components/deactivation.ts'
+import DeactivateSection from '../components/DeactivateSection.tsx'
 import { errorProps } from '../components/errorProps.ts'
 import Field from '../components/Field.tsx'
 import LoadError from '../components/LoadError.tsx'
 import OfflineNotice from '../components/OfflineNotice.tsx'
 import PageHeader from '../components/PageHeader.tsx'
+import PriceInput from '../components/PriceInput.tsx'
 import QuantityInput from '../components/QuantityInput.tsx'
 import { OFFLINE_ERROR, showUnconfirmedError } from '../components/saveFeedback.ts'
+import { LoadingStatus, Spinner } from '../components/Spinner.tsx'
 import StockBatches, { type StockStatus } from '../components/StockBatches.tsx'
 import { useLoad } from '../hooks/useLoad.ts'
-import { formatCLP } from '../lib/currency.ts'
 import { isIncompleteDate } from '../lib/date.ts'
+import type { FormHandle } from '../lib/leaveGuard.ts'
 import {
   MAX_PRICE,
   productSchema,
   type ProductFormData,
   type ProductFormValues,
 } from '../lib/productSchema.ts'
+import { MAX_UNIT_COST } from '../lib/stockSchema.ts'
 import { createProduct, listFormOptions, updateProduct } from '../services/products.ts'
 import type { Product } from '../types/product.ts'
 
@@ -53,8 +59,9 @@ const FIELD_ORDER = [
   'name',
   'brand_id',
   'sale_price',
-  'purchase_price',
+  'min_stock',
   'stock_quantity',
+  'unit_cost',
   'expiry_date',
 ] as const
 
@@ -63,23 +70,21 @@ function focusFirstError(errors: FieldErrors<ProductFormValues>) {
   if (firstInvalid) document.getElementById(firstInvalid)?.focus()
 }
 
-/** Shows the stored digits as CLP, e.g. "1990" as "$1.990". */
-function formatPriceInput(digits: string) {
-  return digits ? formatCLP(Number(digits)) : ''
-}
-
-/** Keeps only the whole-peso digits of what was typed or pasted. */
-function toPriceDigits(value: string) {
-  const [pesos] = value.split(',')
-  const digits = pesos.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
-  return digits.slice(0, String(MAX_PRICE).length)
-}
-
-/** What leaving the form would do: interrupt a save, lose changes or nothing. */
-export type LeaveStatus = 'saving' | 'unsaved' | 'clean'
-
-export interface ProductFormHandle {
-  getLeaveStatus: () => LeaveStatus
+/** A titled group of fields; two columns when the card is wide. */
+function FormSection({ title, children }: { title: string; children: ReactNode }) {
+  const titleId = useId()
+  return (
+    <div
+      role="group"
+      aria-labelledby={titleId}
+      className="grid min-w-0 grid-cols-1 items-start gap-5 @md:grid-cols-2"
+    >
+      <h2 id={titleId} className="text-lg font-semibold @md:col-span-2">
+        {title}
+      </h2>
+      {children}
+    </div>
+  )
 }
 
 /** A half-typed date reports an empty value, so the forms do not see it. */
@@ -90,7 +95,7 @@ function hasHalfTypedDate() {
 }
 
 interface ProductFormPageProps {
-  ref: Ref<ProductFormHandle>
+  ref: Ref<FormHandle>
   /** `null` creates a new product. */
   product: Product | null
   onSaved: () => void
@@ -119,9 +124,10 @@ function ProductFormPage({
       brand_id: product?.brand_id ?? '',
       category_id: product?.category_id ?? '',
       sale_price: product ? String(product.sale_price) : '',
-      purchase_price: product ? String(product.purchase_price) : '',
+      min_stock: product?.min_stock == null ? '' : String(product.min_stock),
       stock_quantity: '',
       expiry_date: '',
+      unit_cost: '',
       description: product?.description ?? '',
     },
     reValidateMode: 'onSubmit',
@@ -184,7 +190,7 @@ function ProductFormPage({
     return true
   }
 
-  async function save({ stock_quantity, expiry_date, ...data }: ProductFormData) {
+  async function save({ stock_quantity, expiry_date, unit_cost, ...data }: ProductFormData) {
     if (isSubmitLocked.current) return
 
     // Saving closes the form, which would silently drop the stock change.
@@ -218,6 +224,7 @@ function ProductFormPage({
         : await createProduct(fields, {
             quantity: stock_quantity,
             expiry_date: expiry_date || null,
+            unit_cost,
           })
 
       if (result === 'saved') {
@@ -245,12 +252,11 @@ function ProductFormPage({
       <OfflineNotice />
 
       {options.state.status === 'loading' && (
-        <div role="status" className="flex flex-col gap-4">
-          <span className="sr-only">Cargando formulario…</span>
+        <LoadingStatus label="Cargando formulario…" className="gap-4">
           {[0, 1, 2, 3].map((row) => (
             <Skeleton key={row} className="h-16" />
           ))}
-        </div>
+        </LoadingStatus>
       )}
 
       {options.state.status === 'error' && (
@@ -267,150 +273,177 @@ function ProductFormPage({
               onSubmit={(event) => handleSubmit(save, focusFirstError)(event)}
               noValidate
             >
-              <fieldset
-                disabled={isSaving}
-                className="grid min-w-0 grid-cols-1 items-start gap-5 @md:grid-cols-2"
-              >
-                <Field
-                  id="name"
-                  label="Nombre"
-                  error={errors.name?.message}
-                  className="@md:col-span-2"
-                >
-                  <Input
+              <fieldset disabled={isSaving} className="flex min-w-0 flex-col gap-8">
+                <FormSection title="Producto">
+                  <Field
                     id="name"
-                    required
-                    {...register('name')}
-                    {...errorProps('name', errors.name?.message)}
-                  />
-                </Field>
-
-                <Field id="brand_id" label="Marca" error={errors.brand_id?.message}>
-                  <NativeSelect
-                    id="brand_id"
-                    className="w-full"
-                    required
-                    {...register('brand_id')}
-                    {...errorProps('brand_id', errors.brand_id?.message)}
+                    label="Nombre"
+                    error={errors.name?.message}
+                    className="@md:col-span-2"
                   >
-                    <NativeSelectOption value="">Elige una marca</NativeSelectOption>
-                    {options.state.data.brands.map((brand) => (
-                      <NativeSelectOption key={brand.id} value={brand.id}>
-                        {brand.name}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                </Field>
+                    <Input
+                      id="name"
+                      placeholder="Ingresa nombre del producto"
+                      required
+                      {...register('name')}
+                      {...errorProps('name', errors.name?.message)}
+                    />
+                  </Field>
 
-                <Field id="category_id" label="Categoría (opcional)">
-                  <NativeSelect id="category_id" className="w-full" {...register('category_id')}>
-                    <NativeSelectOption value="">Sin categoría</NativeSelectOption>
-                    {options.state.data.categories.map((category) => (
-                      <NativeSelectOption key={category.id} value={category.id}>
-                        {category.name}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                </Field>
-
-                <Field
-                  id="sale_price"
-                  label="Precio de venta"
-                  error={errors.sale_price?.message}
-                >
-                  <Controller
-                    control={control}
-                    name="sale_price"
-                    render={({ field }) => (
-                      <Input
-                        id="sale_price"
-                        inputMode="numeric"
-                        required
-                        name={field.name}
-                        ref={field.ref}
-                        onBlur={field.onBlur}
-                        value={formatPriceInput(field.value)}
-                        onChange={(event) => field.onChange(toPriceDigits(event.target.value))}
-                        placeholder="$0"
-                        {...errorProps('sale_price', errors.sale_price?.message)}
-                      />
-                    )}
-                  />
-                </Field>
-
-                <Field
-                  id="purchase_price"
-                  label="Precio de compra (opcional)"
-                  error={errors.purchase_price?.message}
-                >
-                  <Controller
-                    control={control}
-                    name="purchase_price"
-                    render={({ field }) => (
-                      <Input
-                        id="purchase_price"
-                        inputMode="numeric"
-                        name={field.name}
-                        ref={field.ref}
-                        onBlur={field.onBlur}
-                        value={formatPriceInput(field.value)}
-                        onChange={(event) => field.onChange(toPriceDigits(event.target.value))}
-                        placeholder="$0"
-                        {...errorProps('purchase_price', errors.purchase_price?.message)}
-                      />
-                    )}
-                  />
-                </Field>
-
-                {!product && (
-                  <>
-                    <Field
-                      id="stock_quantity"
-                      label="Cantidad"
-                      error={errors.stock_quantity?.message}
+                  <Field id="brand_id" label="Marca" error={errors.brand_id?.message}>
+                    <NativeSelect
+                      id="brand_id"
+                      className="w-full"
+                      required
+                      {...register('brand_id')}
+                      {...errorProps('brand_id', errors.brand_id?.message)}
                     >
-                      <Controller
-                        control={control}
-                        name="stock_quantity"
-                        render={({ field }) => (
-                          <QuantityInput
-                            {...field}
-                            id="stock_quantity"
-                            placeholder="Si la dejas vacía se guarda 0"
-                            {...errorProps('stock_quantity', errors.stock_quantity?.message)}
-                          />
-                        )}
-                      />
-                    </Field>
+                      <NativeSelectOption value="">Elige una marca</NativeSelectOption>
+                      {options.state.data.brands.map((brand) => (
+                        <NativeSelectOption key={brand.id} value={brand.id}>
+                          {brand.name}
+                        </NativeSelectOption>
+                      ))}
+                    </NativeSelect>
+                  </Field>
 
-                    <Field
-                      id="expiry_date"
-                      label="Fecha de vencimiento (opcional)"
-                      error={errors.expiry_date?.message}
-                    >
-                      <Input
+                  <Field id="category_id" label="Categoría (opcional)">
+                    <NativeSelect id="category_id" className="w-full" {...register('category_id')}>
+                      <NativeSelectOption value="">Sin categoría</NativeSelectOption>
+                      {options.state.data.categories.map((category) => (
+                        <NativeSelectOption key={category.id} value={category.id}>
+                          {category.name}
+                        </NativeSelectOption>
+                      ))}
+                    </NativeSelect>
+                  </Field>
+
+                  <Field
+                    id="description"
+                    label="Descripción (opcional)"
+                    className="@md:col-span-2"
+                  >
+                    <Textarea id="description" rows={3} {...register('description')} />
+                  </Field>
+                </FormSection>
+
+                <FormSection title="Precio">
+                  <Field
+                    id="sale_price"
+                    label="Precio de venta por unidad"
+                    error={errors.sale_price?.message}
+                  >
+                    <Controller
+                      control={control}
+                      name="sale_price"
+                      render={({ field }) => (
+                        <PriceInput
+                          {...field}
+                          id="sale_price"
+                          required
+                          max={MAX_PRICE}
+                          {...errorProps('sale_price', errors.sale_price?.message)}
+                        />
+                      )}
+                    />
+                  </Field>
+                </FormSection>
+
+                <FormSection title={product ? 'Aviso de stock bajo' : 'Stock'}>
+                  <Field
+                    id="min_stock"
+                    label="Stock mínimo (opcional)"
+                    error={errors.min_stock?.message}
+                    className="@md:col-span-2"
+                  >
+                    <Controller
+                      control={control}
+                      name="min_stock"
+                      render={({ field }) => (
+                        <QuantityInput
+                          {...field}
+                          id="min_stock"
+                          placeholder="Sin aviso"
+                          {...errorProps('min_stock', errors.min_stock?.message)}
+                          aria-describedby={
+                            errors.min_stock ? 'min_stock-error min_stock-hint' : 'min_stock-hint'
+                          }
+                        />
+                      )}
+                    />
+                    <p id="min_stock-hint" className="text-sm text-muted-foreground">
+                      Te avisamos cuando queden esta cantidad o menos.
+                    </p>
+                  </Field>
+
+                  {!product && (
+                    <>
+                      <Field
+                        id="stock_quantity"
+                        label="Cantidad"
+                        error={errors.stock_quantity?.message}
+                      >
+                        <Controller
+                          control={control}
+                          name="stock_quantity"
+                          render={({ field }) => (
+                            <QuantityInput
+                              {...field}
+                              id="stock_quantity"
+                              placeholder="Si la dejas vacía se guarda 0"
+                              {...errorProps('stock_quantity', errors.stock_quantity?.message)}
+                            />
+                          )}
+                        />
+                      </Field>
+
+                      <Field
+                        id="unit_cost"
+                        label="Precio de compra por unidad (opcional)"
+                        error={errors.unit_cost?.message}
+                      >
+                        <Controller
+                          control={control}
+                          name="unit_cost"
+                          render={({ field }) => (
+                            <PriceInput
+                              {...field}
+                              id="unit_cost"
+                              max={MAX_UNIT_COST}
+                              {...errorProps('unit_cost', errors.unit_cost?.message)}
+                              aria-describedby={
+                                errors.unit_cost ? 'unit_cost-error unit_cost-hint' : 'unit_cost-hint'
+                              }
+                            />
+                          )}
+                        />
+                        <p id="unit_cost-hint" className="text-sm text-muted-foreground">
+                          Lo que te costó cada unidad. Sirve para calcular tus ganancias.
+                        </p>
+                      </Field>
+
+                      <Field
                         id="expiry_date"
-                        type="date"
-                        {...register('expiry_date')}
-                        {...errorProps('expiry_date', errors.expiry_date?.message)}
-                      />
-                    </Field>
-                  </>
-                )}
-
-                <Field
-                  id="description"
-                  label="Descripción (opcional)"
-                  className="@md:col-span-2"
-                >
-                  <Textarea id="description" rows={3} {...register('description')} />
-                </Field>
+                        label="Fecha de vencimiento (opcional)"
+                        error={errors.expiry_date?.message}
+                      >
+                        <Input
+                          id="expiry_date"
+                          type="date"
+                          {...register('expiry_date')}
+                          {...errorProps('expiry_date', errors.expiry_date?.message)}
+                        />
+                      </Field>
+                    </>
+                  )}
+                </FormSection>
 
                 <Button
                   type="submit"
                   size="lg"
-                  className="@md:col-span-2 @md:justify-self-end"
+                  className="@md:self-end"
                 >
+                  {isSaving && <Spinner />}
                   {isSaving ? 'Guardando…' : 'Guardar'}
                 </Button>
               </fieldset>
@@ -428,8 +461,9 @@ function ProductFormPage({
       )}
 
       {product && (
-        <DeactivateProduct
-          product={product}
+        <DeactivateSection
+          subject={PRODUCT_DEACTIVATION}
+          item={product}
           disabled={isSaving}
           canDeactivate={canDeactivate}
           onSavingChange={(saving) => {

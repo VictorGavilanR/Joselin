@@ -2,19 +2,23 @@ import {
   ArrowRight,
   CalendarClock,
   CalendarX,
+  PackageMinus,
   PackagePlus,
   PackageX,
   Plus,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { buttonVariants } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import Avatar from '../components/Avatar.tsx'
+import CountUp from '../components/CountUp.tsx'
 import LoadError from '../components/LoadError.tsx'
 import OfflineNotice from '../components/OfflineNotice.tsx'
 import PageHeader from '../components/PageHeader.tsx'
+import { LoadingStatus } from '../components/Spinner.tsx'
 import { useLayoutData } from '../hooks/useLayoutData.ts'
 import { formatLongDate, greeting } from '../lib/date.ts'
 import { getNotifications, type Notification } from '../lib/notifications.ts'
@@ -35,6 +39,12 @@ function alerts(products: ProductWithNames[]) {
       tone: 'bg-muted text-primary',
     },
     {
+      label: 'Stock bajo',
+      value: count('low-stock'),
+      Icon: PackageMinus,
+      tone: 'bg-warning/20 text-foreground',
+    },
+    {
       label: 'Por vencer',
       value: count('soon'),
       Icon: CalendarClock,
@@ -51,10 +61,13 @@ function alerts(products: ProductWithNames[]) {
 
 function Summary({ products }: { products: ProductWithNames[] }) {
   return (
-    <dl className="grid gap-3 sm:grid-cols-3">
-      <div className="relative grid grid-cols-[1fr_auto] items-end gap-x-4 gap-y-1 rounded-2xl bg-primary p-6 text-primary-foreground shadow-sm transition-colors hover:bg-primary/95 sm:col-span-3">
+    <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* The whole card is a link: it lifts on hover and gives way on press. */}
+      <div className="relative grid animate-in grid-cols-[1fr_auto] items-end gap-x-4 gap-y-1 rounded-2xl bg-primary p-6 text-primary-foreground shadow-sm transition-[background-color,box-shadow,translate,scale] duration-300 ease-out fill-mode-both fade-in-0 slide-in-from-bottom-2 hover:-translate-y-0.5 hover:bg-primary/95 hover:shadow-lg active:translate-y-0 active:scale-[0.99] sm:col-span-2 lg:col-span-4">
         <dt className="col-span-2 font-medium">Productos activos</dt>
-        <dd className="text-5xl font-semibold tabular-nums">{products.length}</dd>
+        <dd className="text-5xl font-semibold tabular-nums">
+          <CountUp value={products.length} />
+        </dd>
         <dd>
           {/* The stretched link makes the whole card clickable. */}
           <Link
@@ -67,10 +80,12 @@ function Summary({ products }: { products: ProductWithNames[] }) {
         </dd>
       </div>
 
-      {alerts(products).map(({ label, value, Icon, tone }) => (
+      {alerts(products).map(({ label, value, Icon, tone }, index) => (
         <div
           key={label}
-          className="grid grid-cols-[1fr_auto] items-center gap-3 rounded-xl border bg-card p-4 shadow-xs sm:grid-cols-1"
+          // Each card enters a little after the previous one (and the main card).
+          style={{ '--stagger': index + 1 } as CSSProperties}
+          className="stagger grid animate-in grid-cols-[1fr_auto] items-center gap-3 rounded-xl border bg-card p-4 shadow-xs transition-shadow duration-300 ease-out fill-mode-both fade-in-0 slide-in-from-bottom-2 hover:shadow-md lg:grid-cols-1"
         >
           <dt className="flex items-center gap-3 font-medium">
             <span
@@ -84,7 +99,9 @@ function Summary({ products }: { products: ProductWithNames[] }) {
             </span>
             {label}
           </dt>
-          <dd className="text-3xl font-semibold tabular-nums">{value}</dd>
+          <dd className="text-3xl font-semibold tabular-nums">
+            <CountUp value={value} />
+          </dd>
         </div>
       ))}
     </dl>
@@ -92,14 +109,19 @@ function Summary({ products }: { products: ProductWithNames[] }) {
 }
 
 function HomePage() {
-  const { products } = useLayoutData()
+  const { products, avatarUrl } = useLayoutData()
   const { state, retry } = products
   // Read once on opening the page.
   const [now] = useState(() => new Date())
 
   return (
     <>
-      <PageHeader title={`${greeting(now)}, Joselin`} detail={formatLongDate(now)} />
+      <PageHeader
+        title={`${greeting(now)}, Joselin`}
+        // Decorative: the name is in the heading.
+        media={<Avatar url={avatarUrl} className="size-15 shadow-md ring-4 ring-card sm:size-18" />}
+        detail={formatLongDate(now)}
+      />
 
       <OfflineNotice />
 
@@ -109,13 +131,14 @@ function HomePage() {
         </h2>
 
         {state.status === 'loading' && (
-          <div role="status" className="grid gap-3 sm:grid-cols-3">
-            <span className="sr-only">Cargando resumen…</span>
-            <Skeleton className="h-34 rounded-2xl sm:col-span-3" />
-            <Skeleton className="h-20 rounded-xl sm:h-28" />
-            <Skeleton className="h-20 rounded-xl sm:h-28" />
-            <Skeleton className="h-20 rounded-xl sm:h-28" />
-          </div>
+          <LoadingStatus label="Cargando resumen…">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Skeleton className="h-34 rounded-2xl sm:col-span-2 lg:col-span-4" />
+              {[0, 1, 2, 3].map((card) => (
+                <Skeleton key={card} className="h-20 rounded-xl lg:h-28" />
+              ))}
+            </div>
+          </LoadingStatus>
         )}
 
         {state.status === 'error' && (
@@ -123,7 +146,7 @@ function HomePage() {
         )}
 
         {state.status === 'ready' && state.data.length === 0 && (
-          <Empty className="flex-none border border-secondary bg-card px-6 py-12">
+          <Empty className="flex-none animate-in border border-secondary bg-card px-6 py-12 duration-300 ease-out fade-in-0">
             <EmptyHeader>
               <EmptyMedia variant="icon" className="size-14 rounded-full text-primary">
                 <PackagePlus aria-hidden="true" />

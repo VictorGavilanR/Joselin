@@ -1,4 +1,4 @@
-import { Bell, BellOff, CalendarClock, CalendarX, PackageX } from 'lucide-react'
+import { Bell, BellOff, CalendarClock, CalendarX, PackageMinus, PackageX } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -10,11 +10,13 @@ import { paths } from '../lib/routes.ts'
 import type { ProductWithNames } from '../types/product.ts'
 import ExpiryInfo from './ExpiryInfo.tsx'
 import LoadError from './LoadError.tsx'
+import { LoadingStatus } from './Spinner.tsx'
 
 const icons = {
   expired: { Icon: CalendarX, className: 'bg-destructive/10 text-destructive' },
   soon: { Icon: CalendarClock, className: 'bg-warning/20 text-foreground' },
   'out-of-stock': { Icon: PackageX, className: 'bg-muted text-primary' },
+  'low-stock': { Icon: PackageMinus, className: 'bg-warning/20 text-foreground' },
 }
 
 interface NotificationsMenuProps {
@@ -65,11 +67,10 @@ function NotificationsMenu({ products, onRetry }: NotificationsMenuProps) {
         <h2 className="px-1 text-lg font-semibold">Notificaciones</h2>
 
         {products.status === 'loading' && (
-          <div role="status" className="flex flex-col gap-2">
-            <span className="sr-only">Cargando…</span>
+          <LoadingStatus label="Cargando notificaciones…" className="gap-2 px-1">
             <Skeleton className="h-16" />
             <Skeleton className="h-16" />
-          </div>
+          </LoadingStatus>
         )}
 
         {products.status === 'error' && (
@@ -84,7 +85,7 @@ function NotificationsMenu({ products, onRetry }: NotificationsMenuProps) {
         )}
 
         {count > 0 && (
-          <ul className="flex flex-col gap-1">
+          <ul className="flex animate-in flex-col gap-1 duration-200 fade-in-0">
             {notifications.map((notification) => {
               const { Icon, className } = icons[notification.kind]
               const to = paths.product(notification.product.id)
@@ -108,9 +109,15 @@ function NotificationsMenu({ products, onRetry }: NotificationsMenuProps) {
                       <span className="font-semibold break-words">
                         {notification.product.name}
                       </span>
-                      {notification.kind === 'out-of-stock' ? (
+                      {notification.kind === 'out-of-stock' && (
                         <span className="text-sm text-muted-foreground">Sin stock</span>
-                      ) : (
+                      )}
+                      {notification.kind === 'low-stock' && (
+                        <span className="text-sm text-muted-foreground tabular-nums">
+                          Stock bajo: quedan {notification.product.stock_quantity}
+                        </span>
+                      )}
+                      {(notification.kind === 'expired' || notification.kind === 'soon') && (
                         <ExpiryInfo date={notification.date} />
                       )}
                     </span>

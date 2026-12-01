@@ -61,3 +61,16 @@ export function greeting(date: Date) {
   if (hour >= 5 && hour < 12) return 'Buenos días'
   return hour >= 12 && hour < 20 ? 'Buenas tardes' : 'Buenas noches'
 }
+
+const dateTimeFormat = new Intl.DateTimeFormat('es-CL', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+/** A moment (timestamp) as a date and time of the device's local time. */
+export function formatDateTime(timestamp: string) {
+  return dateTimeFormat.format(new Date(timestamp))
+}

@@ -1,6 +1,11 @@
 import { z } from 'zod'
 import { formatCLP } from './currency.ts'
-import { optionalDate, optionalQuantity } from './stockSchema.ts'
+import {
+  optionalDate,
+  optionalLimit,
+  optionalQuantity,
+  optionalUnitCost,
+} from './stockSchema.ts'
 
 // Column limit: numeric(12, 2) for prices (whole CLP here).
 export const MAX_PRICE = 9_999_999_999
@@ -17,8 +22,9 @@ function wholeNumber(max: number, message: string) {
 }
 
 /**
- * Takes the form's text values and returns what gets saved. `stock_quantity` and
- * `expiry_date` describe the first batch and are only filled in on creation.
+ * Takes the form's text values and returns what gets saved. `stock_quantity`,
+ * `expiry_date` and `unit_cost` describe the first batch and are only filled in
+ * on creation.
  */
 export const productSchema = z.object({
   name: z.string().trim().min(1, 'Escribe el nombre.'),
@@ -27,15 +33,27 @@ export const productSchema = z.object({
   sale_price: z
     .string()
     .trim()
-    .min(1, 'Escribe el precio de venta.')
+    .min(1, 'Escribe el precio de venta por unidad.')
     .pipe(wholeNumber(MAX_PRICE, PRICE_ERROR)),
-  purchase_price: wholeNumber(MAX_PRICE, PRICE_ERROR),
+  /** Low-stock alert threshold; empty means no alert. */
+  min_stock: optionalLimit,
   stock_quantity: optionalQuantity,
   expiry_date: optionalDate,
+  unit_cost: optionalUnitCost,
   description: z.string().trim(),
-}).refine((data) => !data.expiry_date || data.stock_quantity > 0, {
-  path: ['stock_quantity'],
-  message: 'Escribe la cantidad para guardar la fecha de vencimiento.',
+}).superRefine((data, context) => {
+  // Without units there is no batch to keep the date or the cost in.
+  if (data.stock_quantity > 0) return
+  const missing = [
+    data.expiry_date && 'la fecha de vencimiento',
+    data.unit_cost !== null && 'el precio de compra por unidad',
+  ].filter(Boolean)
+  if (missing.length === 0) return
+  context.addIssue({
+    code: 'custom',
+    path: ['stock_quantity'],
+    message: `Escribe la cantidad para guardar ${missing.join(' y ')}.`,
+  })
 })
 
 export type ProductFormValues = z.input<typeof productSchema>
