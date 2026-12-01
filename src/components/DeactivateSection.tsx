@@ -1,28 +1,30 @@
 import { Archive } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import type { Product } from '../types/product.ts'
 import DeactivateDialog from './DeactivateDialog.tsx'
+import type { DeactivationSubject } from './deactivation.ts'
 
-interface DeactivateProductProps {
-  product: Product
+interface DeactivateSectionProps {
+  subject: DeactivationSubject
+  item: { id: string; name: string }
   disabled: boolean
-  /** Explains why not, if the product cannot be deactivated right now. */
+  /** Explains why not, if the record cannot be deactivated right now. */
   canDeactivate: () => boolean
   /** Reports the write synchronously, before and after it. */
   onSavingChange: (isSaving: boolean) => void
-  /** The server confirmed that the product is no longer active. */
+  /** The server confirmed that the record is no longer active. */
   onDeactivated: () => void
 }
 
-/** Action of the edit page, saved apart from the product form. */
-function DeactivateProduct({
-  product,
+/** Action of an edit page, saved apart from its form. */
+function DeactivateSection({
+  subject,
+  item,
   disabled,
   canDeactivate,
   onSavingChange,
   onDeactivated,
-}: DeactivateProductProps) {
+}: DeactivateSectionProps) {
   const [isAsking, setIsAsking] = useState(false)
 
   return (
@@ -31,9 +33,7 @@ function DeactivateProduct({
         <h2 id="deactivate-title" className="font-heading text-xl font-semibold">
           Desactivar
         </h2>
-        <p className="text-sm text-muted-foreground">
-          Si ya no vendes este producto, puedes dejar de mostrarlo. No se borra.
-        </p>
+        <p className="text-sm text-muted-foreground">{subject.sectionText}</p>
       </div>
 
       <Button
@@ -45,11 +45,12 @@ function DeactivateProduct({
         className="sm:self-start"
       >
         <Archive aria-hidden="true" />
-        Desactivar producto
+        {subject.buttonLabel}
       </Button>
 
       <DeactivateDialog
-        product={product}
+        subject={subject}
+        item={item}
         open={isAsking}
         onClose={() => setIsAsking(false)}
         onSavingChange={onSavingChange}
@@ -59,4 +60,4 @@ function DeactivateProduct({
   )
 }
 
-export default DeactivateProduct
+export default DeactivateSection

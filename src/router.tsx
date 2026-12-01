@@ -1,11 +1,16 @@
 import { createBrowserRouter } from 'react-router'
 import { paths } from './lib/routes.ts'
 import AppLayout from './pages/AppLayout.tsx'
+import { EditCustomerPage, NewCustomerPage } from './pages/CustomerEditorPages.tsx'
+import CustomerListPage from './pages/CustomerListPage.tsx'
+import DeactivatedCustomersPage from './pages/DeactivatedCustomersPage.tsx'
 import DeactivatedProductsPage from './pages/DeactivatedProductsPage.tsx'
 import HomePage from './pages/HomePage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 import { EditProductPage, NewProductPage } from './pages/ProductEditorPages.tsx'
 import ProductListPage from './pages/ProductListPage.tsx'
+import NewSalePage from './pages/NewSalePage.tsx'
+import SaleListPage from './pages/SaleListPage.tsx'
 
 // Created once, outside React. It is only rendered with a session.
 export const router = createBrowserRouter([
@@ -33,6 +38,28 @@ export const router = createBrowserRouter([
         Component: EditProductPage,
         handle: { title: 'Editar producto' },
       },
+      {
+        path: paths.customers,
+        Component: CustomerListPage,
+        handle: { title: 'Lista de clientas' },
+      },
+      {
+        path: paths.newCustomer,
+        Component: NewCustomerPage,
+        handle: { title: 'Añadir clienta' },
+      },
+      {
+        path: paths.inactiveCustomers,
+        Component: DeactivatedCustomersPage,
+        handle: { title: 'Clientas desactivadas' },
+      },
+      {
+        path: paths.customer(':id'),
+        Component: EditCustomerPage,
+        handle: { title: 'Editar clienta' },
+      },
+      { path: paths.sales, Component: SaleListPage, handle: { title: 'Lista de ventas' } },
+      { path: paths.newSale, Component: NewSalePage, handle: { title: 'Nueva venta' } },
       { path: '*', Component: NotFoundPage, handle: { title: 'Página no encontrada' } },
     ],
   },

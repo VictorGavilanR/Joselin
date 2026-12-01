@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 // Column limit: integer.
 export const MAX_QUANTITY = 2_147_483_647
+// Column limit: integer, whole CLP.
+export const MAX_UNIT_COST = 2_147_483_647
 
 const QUANTITY_ERROR = 'Usa un número entero de 0 o más, sin puntos.'
 const DATE_ERROR = 'Revisa la fecha: el año debe estar entre 2000 y 2100.'
@@ -24,6 +26,16 @@ export const optionalLimit = z
   .refine(isQuantity, QUANTITY_ERROR)
   .transform((text) => (text === '' ? null : Number(text)))
 
+/** Cost of one unit in whole CLP. Empty means not recorded (`null`). */
+export const optionalUnitCost = z
+  .string()
+  .trim()
+  .refine(
+    (text) => /^\d*$/.test(text) && Number(text) <= MAX_UNIT_COST,
+    'Usa un número entero de 0 o más, sin puntos.',
+  )
+  .transform((text) => (text === '' ? null : Number(text)))
+
 /** Empty means no date. The year range catches typos such as year 26. */
 export const optionalDate = z
   .string()
@@ -36,6 +48,7 @@ export const addStockSchema = z.object({
     .refine((text) => isQuantity(text) && Number(text) > 0, 'Escribe una cantidad mayor que 0.')
     .transform(Number),
   expiry_date: optionalDate,
+  unit_cost: optionalUnitCost,
 })
 
 /** Correcting a batch: 0 is allowed, but it has to be written. */
@@ -46,6 +59,7 @@ export const batchCorrectionSchema = z.object({
     .min(1, 'Escribe la cantidad.')
     .pipe(optionalQuantity),
   expiry_date: optionalDate,
+  unit_cost: optionalUnitCost,
 })
 
 export type BatchFormValues = z.input<typeof addStockSchema>

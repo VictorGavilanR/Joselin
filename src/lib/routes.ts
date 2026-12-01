@@ -4,6 +4,12 @@ export const paths = {
   newProduct: '/inventario/nuevo',
   inactiveProducts: '/inventario/desactivados',
   product: (id: string) => `/inventario/${id}`,
+  customers: '/clientas',
+  newCustomer: '/clientas/nueva',
+  inactiveCustomers: '/clientas/desactivadas',
+  customer: (id: string) => `/clientas/${id}`,
+  sales: '/ventas',
+  newSale: '/ventas/nueva',
 }
 
 /** Link state of a form opened from the list, so that closing it goes back. */

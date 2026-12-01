@@ -19,7 +19,7 @@ function Avatar({ url, alt = '', className }: AvatarProps) {
   return (
     <span
       className={cn(
-        'flex shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted',
+        'flex shrink-0 items-center justify-center overflow-hidden rounded-full border bg-brand-surface',
         className,
       )}
     >

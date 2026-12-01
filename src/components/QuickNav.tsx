@@ -1,4 +1,15 @@
-import { Archive, House, Package, PackagePlus, Search } from 'lucide-react'
+import {
+  Archive,
+  House,
+  Package,
+  PackagePlus,
+  Receipt,
+  Search,
+  ShoppingBag,
+  UserPlus,
+  Users,
+  UserX,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import {
@@ -40,6 +51,36 @@ const SECTIONS: Section[] = [
     path: paths.inactiveProducts,
     Icon: Archive,
     keywords: 'productos desactivados reactivar inventario',
+  },
+  {
+    label: 'Lista de clientas',
+    path: paths.customers,
+    Icon: Users,
+    keywords: 'clientas clientes compradoras buscar',
+  },
+  {
+    label: 'Añadir clienta',
+    path: paths.newCustomer,
+    Icon: UserPlus,
+    keywords: 'agregar nueva crear clientas clientes',
+  },
+  {
+    label: 'Clientas desactivadas',
+    path: paths.inactiveCustomers,
+    Icon: UserX,
+    keywords: 'desactivadas reactivar clientas clientes',
+  },
+  {
+    label: 'Lista de ventas',
+    path: paths.sales,
+    Icon: Receipt,
+    keywords: 'ventas historial vendido buscar',
+  },
+  {
+    label: 'Nueva venta',
+    path: paths.newSale,
+    Icon: ShoppingBag,
+    keywords: 'vender registrar venta agregar',
   },
 ]
 

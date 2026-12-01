@@ -138,7 +138,7 @@ function LoginPage() {
           <form
             onSubmit={(event) => handleSubmit(signIn)(event)}
             noValidate
-            className="flex flex-col gap-5 rounded-3xl border bg-card p-6 shadow-[0_12px_32px_-12px_rgb(109_59_99/0.18)] lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+            className="flex flex-col gap-5 rounded-3xl border bg-card p-6 shadow-[0_12px_32px_-12px_rgb(109_59_99/0.18)] dark:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.6)] lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
           >
             <Field id="email" label="Correo" error={errors.email?.message}>
               <Input

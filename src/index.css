@@ -31,15 +31,18 @@
 }
 
 /*
- * The app is light only. This keeps the `dark:` classes of the shadcn components
- * tied to a `.dark` class that is never set, instead of the device preference.
+ * The theme is a `.dark` class on <html>, set by `src/lib/theme.ts` (and before
+ * the first paint by the inline script in `index.html`), not by the device
+ * preference directly: the owner can force light or dark.
  */
 @custom-variant dark (&:is(.dark *));
 
 /*
- * "Beauty Elegant" palette. Contrast notes:
+ * "Beauty Elegant" palette, light and dark. Contrast notes (both themes):
  * - Text colors: foreground, muted-foreground, primary and destructive (all 4.5:1 or more).
  * - `secondary`, `success` and `warning` are only used for fills, borders and icons.
+ * - `brand-surface` is the light backing the logo keeps in both themes, since its
+ *   plum strokes vanish on a dark surface.
  */
 :root {
   color-scheme: light;
@@ -65,7 +68,40 @@
   /* Darker than `border`: a field's edge needs 3:1. */
   --input: #948391;
   --ring: #6d3b63;
+  --brand-surface: #f7edf1;
   --radius: 0.75rem;
+}
+
+/*
+ * Dark: plum-tinted near-black surfaces (raised ones are lighter) and a soft
+ * rose primary. Contrast on `card`: foreground 14.2:1, muted-foreground 7.5:1,
+ * primary 8.7:1, destructive 7.0:1, input 3.6:1; primary-foreground on primary
+ * 8.9:1, white on secondary 4.8:1.
+ */
+.dark {
+  color-scheme: dark;
+
+  --background: #1a1519;
+  --foreground: #f3ebf0;
+  --card: #241c23;
+  --card-foreground: #f3ebf0;
+  --popover: #2a2129;
+  --popover-foreground: #f3ebf0;
+  --primary: #e8a9cb;
+  --primary-foreground: #2b1428;
+  --secondary: #9a6177;
+  --secondary-foreground: #ffffff;
+  --muted: #30262f;
+  --muted-foreground: #b9aab6;
+  --accent: #3a2a37;
+  --accent-foreground: #f2c3dc;
+  --destructive: #f28b8b;
+  --success: #7fae86;
+  --warning: #d9a35a;
+  --border: #3b3039;
+  --input: #806f7e;
+  --ring: #e8a9cb;
+  --brand-surface: #f3e4ec;
 }
 
 @theme inline {
@@ -96,6 +132,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-brand-surface: var(--brand-surface);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);

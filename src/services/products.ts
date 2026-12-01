@@ -73,11 +73,11 @@ export async function createProduct(product: ProductFields, stock: BatchStock) {
       p_brand_id: product.brand_id,
       p_category_id: product.category_id,
       p_description: product.description,
-      p_purchase_price: product.purchase_price,
       p_sale_price: product.sale_price,
       p_min_stock: product.min_stock,
       p_quantity: stock.quantity,
       p_expiry_date: stock.expiry_date,
+      p_unit_cost: stock.unit_cost,
     })
     .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
 

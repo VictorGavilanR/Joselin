@@ -107,7 +107,9 @@ Ejemplos: Ésika y Avon.
 -   `brand_id`: referencia a la marca.
 -   `category_id`: referencia opcional a categoría.
 -   `description`: descripción opcional.
--   `purchase_price`: costo de referencia.
+-   `purchase_price`: en desuso (legado, valor por defecto 0). La app
+    no lo lee ni lo escribe; el precio de compra se guarda por lote en
+    `product_batches.unit_cost`.
 -   `sale_price`: precio de venta.
 -   `stock_quantity`: cantidad disponible.
 -   `min_stock`: stock mínimo opcional; con 0 < `stock_quantity` <=
@@ -126,6 +128,27 @@ movimientos) deben usar `ON DELETE RESTRICT`, nunca `CASCADE`.
 El campo `product_mode` es una propuesta inicial para representar
 productos disponibles en stock y productos gestionados por pedido.
 Validar si esta distinción es suficiente para el proceso real.
+
+### Tabla `product_batches`
+
+-   `id`, `product_id`, `quantity`, `expiry_date` (opcional).
+-   `unit_cost`: precio de compra por unidad opcional, en pesos enteros
+    (>= 0). Es el único costo de compra del producto.
+    Las ventas guardarán el costo de los lotes de los que salen las
+    unidades, para calcular ganancias.
+-   `created_at`, `updated_at`.
+
+### Tabla `customers` (clientas)
+
+-   `id`: identificador.
+-   `name`: nombre (obligatorio, hasta 120 caracteres).
+-   `phone`, `address`, `note`: opcionales (hasta 30, 200 y 500
+    caracteres).
+-   `is_active`: las clientas se desactivan, nunca se borran.
+-   `created_at`, `updated_at`.
+
+Las ventas y abonos que se agreguen después referenciarán `customers`
+con `ON DELETE RESTRICT`.
 
 ### Foto de perfil (Supabase Storage)
 
@@ -147,7 +170,6 @@ tablas como:
 -   `sales`
 -   `sale_items`
 -   `inventory_movements`
--   `customers`
 -   `payments`
 -   `orders` o `customer_orders`, si el flujo de pedidos lo requiere.
 

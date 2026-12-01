@@ -1,10 +1,14 @@
 import { CircleAlert, CircleCheck } from 'lucide-react'
 import { Toaster } from 'sonner'
+import { useTheme } from '../hooks/useTheme.ts'
 
 // Sonner ships unlayered styles, so the utilities need `!` to apply.
 function AppToaster() {
+  const { resolved } = useTheme()
+
   return (
     <Toaster
+      theme={resolved}
       position="top-right"
       // Below the top bar, so a toast does not cover its buttons.
       offset={{ top: 72 }}

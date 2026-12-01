@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { buttonVariants } from '@/components/ui/button'
 import DeactivateDialog from '../components/DeactivateDialog.tsx'
+import { PRODUCT_DEACTIVATION } from '../components/deactivation.ts'
 import DeleteDialog from '../components/DeleteDialog.tsx'
 import OfflineNotice from '../components/OfflineNotice.tsx'
 import PageHeader from '../components/PageHeader.tsx'
@@ -82,7 +83,8 @@ function ProductListPage() {
       </div>
 
       <DeactivateDialog
-        product={target}
+        subject={PRODUCT_DEACTIVATION}
+        item={target}
         open={asking === 'deactivate'}
         onClose={() => setAsking(null)}
         onDeactivated={handleRemoved}

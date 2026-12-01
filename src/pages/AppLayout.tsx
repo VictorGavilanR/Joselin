@@ -9,19 +9,20 @@ import { useAvatarUrl } from '../hooks/useAvatarUrl.ts'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.ts'
 import type { LayoutData } from '../hooks/useLayoutData.ts'
 import { useLoad } from '../hooks/useLoad.ts'
+import type { FormHandle } from '../lib/leaveGuard.ts'
 import { NO_FILTERS, type ProductFilters } from '../lib/productFilters.ts'
 import { paths } from '../lib/routes.ts'
 import { supabase } from '../lib/supabase.ts'
 import { UserContext } from '../lib/userContext.ts'
 import { listActiveProducts } from '../services/products.ts'
-import type { ProductFormHandle } from './ProductFormPage.tsx'
 
 const SAVING_ERROR = 'Espera a que termine de guardarse antes de salir.'
 
-/** Both the new product form and the edit form. */
+/** Forms that change stock: new and edit product, and the new sale. */
 const isFormPath = (path: string) =>
-  matchPath('/inventario/:id', path) !== null &&
-  matchPath(paths.inactiveProducts, path) === null
+  path === paths.newSale ||
+  (matchPath('/inventario/:id', path) !== null &&
+    matchPath(paths.inactiveProducts, path) === null)
 
 /** The title set in the router's `handle` of the deepest matched route. */
 function pageTitle(matches: UIMatch[]) {
@@ -29,7 +30,7 @@ function pageTitle(matches: UIMatch[]) {
   return handle?.title
 }
 
-/** Shell around every signed-in page. Guards the product form on the way out. */
+/** Shell around every signed-in page. Guards the open form on the way out. */
 function AppLayout() {
   // Rendered only with a session, so the user is always there.
   const user = use(UserContext)!
@@ -40,8 +41,9 @@ function AppLayout() {
   const products = useLoad(listActiveProducts)
   // Kept here, so the list keeps its search and filters while a form is open.
   const [filters, setFilters] = useState<ProductFilters>(NO_FILTERS)
+  const [customerQuery, setCustomerQuery] = useState('')
   const [isSigningOut, setIsSigningOut] = useState(false)
-  const formRef = useRef<ProductFormHandle>(null)
+  const formRef = useRef<FormHandle>(null)
   const mainRef = useRef<HTMLElement>(null)
   const [isAskingToDiscard, setIsAskingToDiscard] = useState(false)
   // A second click while the dialog is closing must not answer again.
@@ -128,7 +130,15 @@ function AppLayout() {
     }
   }
 
-  const context: LayoutData = { products, filters, setFilters, formRef, avatarUrl }
+  const context: LayoutData = {
+    products,
+    filters,
+    setFilters,
+    customerQuery,
+    setCustomerQuery,
+    formRef,
+    avatarUrl,
+  }
 
   return (
     <>

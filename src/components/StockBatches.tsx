@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useLoad } from '../hooks/useLoad.ts'
+import { formatCLP } from '../lib/currency.ts'
 import {
   addStockSchema,
   batchCorrectionSchema,
@@ -62,6 +63,7 @@ function CorrectionForm({
     defaultValues: {
       quantity: String(batch.quantity),
       expiry_date: batch.expiry_date ?? '',
+      unit_cost: batch.unit_cost == null ? '' : String(batch.unit_cost),
     },
   })
   const { isDirty } = form.formState
@@ -113,7 +115,7 @@ function StockBatches({
 
   const addForm = useForm<BatchFormValues, unknown, BatchFormData>({
     resolver: zodResolver(addStockSchema),
-    defaultValues: { quantity: '', expiry_date: '' },
+    defaultValues: { quantity: '', expiry_date: '', unit_cost: '' },
   })
   const { isDirty } = addForm.formState
 
@@ -253,6 +255,11 @@ function StockBatches({
                             Sin fecha de vencimiento
                           </span>
                         )}
+                        <span className="text-sm text-muted-foreground tabular-nums">
+                          {batch.unit_cost == null
+                            ? 'Sin precio de compra por unidad'
+                            : `Precio de compra por unidad: ${formatCLP(batch.unit_cost)}`}
+                        </span>
                       </div>
 
                       {editingId === batch.id ? (

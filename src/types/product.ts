@@ -17,7 +17,6 @@ export interface Product {
   brand_id: string
   category_id: string | null
   description: string | null
-  purchase_price: number
   sale_price: number
   stock_quantity: number
   /** Low-stock threshold; `null` means no alert. */
@@ -33,6 +32,8 @@ export interface ProductBatch {
   quantity: number
   /** Calendar date as `YYYY-MM-DD`. */
   expiry_date: string | null
+  /** Cost of one unit in whole CLP; `null` when not recorded. */
+  unit_cost: number | null
   created_at: string
   updated_at: string
 }
@@ -53,10 +54,9 @@ export type ProductFields = Pick<
   | 'brand_id'
   | 'category_id'
   | 'description'
-  | 'purchase_price'
   | 'sale_price'
   | 'min_stock'
 >
 
 /** Columns of a batch that the user fills in. */
-export type BatchStock = Pick<ProductBatch, 'quantity' | 'expiry_date'>
+export type BatchStock = Pick<ProductBatch, 'quantity' | 'expiry_date' | 'unit_cost'>
