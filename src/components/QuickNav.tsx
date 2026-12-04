@@ -6,6 +6,7 @@ import {
   Receipt,
   Search,
   ShoppingBag,
+  Tags,
   UserPlus,
   Users,
   UserX,
@@ -51,6 +52,12 @@ const SECTIONS: Section[] = [
     path: paths.inactiveProducts,
     Icon: Archive,
     keywords: 'productos desactivados reactivar inventario',
+  },
+  {
+    label: 'Categorías',
+    path: paths.categories,
+    Icon: Tags,
+    keywords: 'categorias tipos grupos productos inventario',
   },
   {
     label: 'Lista de clientas',

@@ -61,7 +61,7 @@ function BatchForm({ idPrefix, form, disabled, onSubmit, children }: BatchFormPr
 
         <Field
           id={costId}
-          label="Precio de compra por unidad (opcional)"
+          label="Costo de compra por unidad (opcional)"
           error={errors.unit_cost?.message}
         >
           <Controller
@@ -72,6 +72,7 @@ function BatchForm({ idPrefix, form, disabled, onSubmit, children }: BatchFormPr
                 {...field}
                 id={costId}
                 max={MAX_UNIT_COST}
+                placeholder="Ej. 6.500"
                 {...errorProps(costId, errors.unit_cost?.message)}
               />
             )}

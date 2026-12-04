@@ -13,7 +13,10 @@ import ProductFormPage from './ProductFormPage.tsx'
 export function NewProductPage() {
   const { products, productListSearch, formRef } = useLayoutData()
   const navigate = useNavigate()
-  const close = useCloseForm(paths.products + productListSearch)
+  // After "Guardar y añadir otro" the remembered search could hide the new
+  // products, so "Volver" goes to the clean list.
+  const [hasAddedAny, setHasAddedAny] = useState(false)
+  const close = useCloseForm(paths.products + (hasAddedAny ? '' : productListSearch))
 
   return (
     <ProductFormPage
@@ -23,11 +26,15 @@ export function NewProductPage() {
         // The search or a filter could hide the new product, so it returns to
         // the clean list. Without filters, going back avoids a repeated entry
         // in the history.
-        if (productListSearch) navigate(paths.products, { replace: true })
+        if (productListSearch || hasAddedAny) navigate(paths.products, { replace: true })
         else close()
       }}
       onCancel={close}
       onStockChanged={products.refresh}
+      onSavedAndStay={() => {
+        setHasAddedAny(true)
+        products.refresh()
+      }}
     />
   )
 }

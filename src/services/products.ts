@@ -1,22 +1,26 @@
+import { normalizeName } from '../lib/search.ts'
 import { supabase } from '../lib/supabase.ts'
 import type {
   BatchStock,
   Brand,
   Category,
+  Product,
   ProductFields,
   ProductWithNames,
 } from '../types/product.ts'
 import {
   SAVE_TIMEOUT_MS,
+  toDetailedSaveResult,
   toProductError,
   toSaveResult,
+  type DetailedSaveResult,
   type ProductError,
   type SaveResult,
 } from './saveResult.ts'
 
 const LAST_CATEGORY = 'Otros'
 
-async function listBrands() {
+export async function listBrands() {
   const { data, error } = await supabase
     .from('brands')
     .select('*')
@@ -27,7 +31,7 @@ async function listBrands() {
   return data
 }
 
-async function listCategories() {
+export async function listCategories() {
   const { data, error } = await supabase
     .from('categories')
     .select('*')
@@ -71,8 +75,39 @@ export function listInactiveProducts() {
   return listProducts(false)
 }
 
-/** Saves the product and its first batch together, or neither. */
-export async function createProduct(product: ProductFields, stock: BatchStock) {
+/** A product of the same brand whose name matches, active or deactivated. */
+export type SameNameProduct = Pick<Product, 'id' | 'name' | 'is_active'>
+
+/**
+ * Products of `brandId` with the same name as `name`, ignoring case, accents
+ * and extra spaces, as `create_product_with_stock` compares them.
+ */
+export async function findSameNameProducts(
+  name: string,
+  brandId: string,
+): Promise<SameNameProduct[]> {
+  const { data, error } = await supabase
+    .from('products')
+    .select('id, name, is_active')
+    .eq('brand_id', brandId)
+    .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
+    .overrideTypes<SameNameProduct[], { merge: false }>()
+
+  if (error) throw error
+  const target = normalizeName(name)
+  return data.filter((product) => normalizeName(product.name) === target)
+}
+
+/**
+ * Saves the product and its first batch together, or neither. Without
+ * `allowDuplicate`, a product of the same brand and name is refused as
+ * `duplicate`.
+ */
+export async function createProduct(
+  product: ProductFields,
+  stock: BatchStock,
+  allowDuplicate: boolean,
+): Promise<DetailedSaveResult> {
   const response = await supabase
     .rpc('create_product_with_stock', {
       p_name: product.name,
@@ -84,13 +119,17 @@ export async function createProduct(product: ProductFields, stock: BatchStock) {
       p_quantity: stock.quantity,
       p_expiry_date: stock.expiry_date,
       p_unit_cost: stock.unit_cost,
+      p_allow_duplicate: allowDuplicate,
     })
     .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
 
-  return toSaveResult(response)
+  return toDetailedSaveResult(response)
 }
 
-export async function updateProduct(id: string, changes: ProductFields) {
+export async function updateProduct(
+  id: string,
+  changes: ProductFields,
+): Promise<DetailedSaveResult> {
   // `single` fails if no row was updated.
   const response = await supabase
     .from('products')
@@ -100,7 +139,7 @@ export async function updateProduct(id: string, changes: ProductFields) {
     .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
     .single()
 
-  return toSaveResult(response)
+  return toDetailedSaveResult(response)
 }
 
 /** A write on one product, with the refusals that get their own message. */

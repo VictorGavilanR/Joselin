@@ -22,7 +22,8 @@ const SAVING_ERROR = 'Espera a que termine de guardarse antes de salir.'
 const isFormPath = (path: string) =>
   path === paths.newSale ||
   (matchPath('/inventario/:id', path) !== null &&
-    matchPath(paths.inactiveProducts, path) === null)
+    matchPath(paths.inactiveProducts, path) === null &&
+    matchPath(paths.categories, path) === null)
 
 /** The title set in the router's `handle` of the deepest matched route. */
 function pageTitle(matches: UIMatch[]) {

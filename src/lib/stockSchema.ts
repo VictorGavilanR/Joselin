@@ -1,11 +1,13 @@
 import { z } from 'zod'
+import { formatCLP } from './currency.ts'
 
 // Column limit: integer.
 export const MAX_QUANTITY = 2_147_483_647
 // Column limit: integer, whole CLP.
 export const MAX_UNIT_COST = 2_147_483_647
 
-const QUANTITY_ERROR = 'Usa un número entero de 0 o más, sin puntos.'
+const QUANTITY_ERROR = `Usa un número entero entre 0 y ${new Intl.NumberFormat('es-CL').format(MAX_QUANTITY)}.`
+const UNIT_COST_ERROR = `Usa un número entero entre 0 y ${formatCLP(MAX_UNIT_COST)}.`
 const DATE_ERROR = 'Revisa la fecha: el año debe estar entre 2000 y 2100.'
 
 function isQuantity(text: string) {
@@ -32,7 +34,7 @@ export const optionalUnitCost = z
   .trim()
   .refine(
     (text) => /^\d*$/.test(text) && Number(text) <= MAX_UNIT_COST,
-    'Usa un número entero de 0 o más, sin puntos.',
+    UNIT_COST_ERROR,
   )
   .transform((text) => (text === '' ? null : Number(text)))
 

@@ -11,6 +11,7 @@ Los documentos describen el código tal como está en la rama donde se escribier
 | Inventario | Lista de productos | [inventario-lista-de-productos.md](inventario-lista-de-productos.md) | Escrito |
 | Inventario | Añadir y editar producto | [inventario-anadir-producto.md](inventario-anadir-producto.md) | Escrito |
 | Inventario | Desactivados | — | Pendiente |
+| Inventario | Categorías | [inventario-categorias.md](inventario-categorias.md) | Escrito |
 | Clientas | Lista, añadir y desactivadas | — | Pendiente |
 | Ventas | Lista de ventas y nueva venta | — | Pendiente |
 
