@@ -41,22 +41,22 @@ export const router = createBrowserRouter([
       {
         path: paths.customers,
         Component: CustomerListPage,
-        handle: { title: 'Lista de clientas' },
+        handle: { title: 'Lista de clientes' },
       },
       {
         path: paths.newCustomer,
         Component: NewCustomerPage,
-        handle: { title: 'Añadir clienta' },
+        handle: { title: 'Añadir cliente' },
       },
       {
         path: paths.inactiveCustomers,
         Component: DeactivatedCustomersPage,
-        handle: { title: 'Clientas desactivadas' },
+        handle: { title: 'Clientes desactivados' },
       },
       {
         path: paths.customer(':id'),
         Component: EditCustomerPage,
-        handle: { title: 'Editar clienta' },
+        handle: { title: 'Editar cliente' },
       },
       { path: paths.sales, Component: SaleListPage, handle: { title: 'Lista de ventas' } },
       { path: paths.newSale, Component: NewSalePage, handle: { title: 'Nueva venta' } },

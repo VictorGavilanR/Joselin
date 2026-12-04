@@ -1,138 +1,131 @@
-import { Archive, Pencil, Search, SearchX, UserPlus } from 'lucide-react'
+import { Archive, UserPlus } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { buttonVariants } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
-import CustomerTable from '../components/CustomerTable.tsx'
+import CustomerFiltersBar from '../components/CustomerFiltersBar.tsx'
+import CustomerList from '../components/CustomerList.tsx'
 import DeactivateDialog from '../components/DeactivateDialog.tsx'
 import { CUSTOMER_DEACTIVATION } from '../components/deactivation.ts'
-import LoadError from '../components/LoadError.tsx'
 import OfflineNotice from '../components/OfflineNotice.tsx'
 import PageHeader from '../components/PageHeader.tsx'
-import { EmptyList } from '../components/ProductList.tsx'
-import RowAction from '../components/RowAction.tsx'
-import { LoadingStatus } from '../components/Spinner.tsx'
 import { useLayoutData } from '../hooks/useLayoutData.ts'
-import { useLoad } from '../hooks/useLoad.ts'
+import {
+  customerFiltersFromParams,
+  customerFiltersToSearch,
+  NO_CUSTOMER_FILTERS,
+  type CustomerFilters,
+} from '../lib/customerFilters.ts'
 import { FROM_LIST, paths } from '../lib/routes.ts'
-import { matchesSearch } from '../lib/search.ts'
-import { listActiveCustomers } from '../services/customers.ts'
 import type { Customer } from '../types/customer.ts'
 
+const activeText = (count: number) =>
+  count === 1 ? '1 cliente activo' : `${count} clientes activos`
+
 function CustomerListPage() {
-  const { customerQuery: query, setCustomerQuery } = useLayoutData()
-  const { state, retry, refresh } = useLoad(listActiveCustomers)
+  const { customers } = useLayoutData()
+  // The address holds the search and the order, so they survive a reload and
+  // the way back from a form, and can be shared.
+  const [searchParams] = useSearchParams()
+  const filters = customerFiltersFromParams(searchParams)
+  const navigate = useNavigate()
   // The customer stays set while the dialog closes.
   const [target, setTarget] = useState<Customer | null>(null)
   const [isAsking, setIsAsking] = useState(false)
   // Confirmed by the server, so hidden without waiting for the reload.
   const [removedIds, setRemovedIds] = useState<string[]>([])
   const contentRef = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
   const isRowGone = useRef(false)
 
-  const customers =
+  const { state } = customers
+  const shown =
     state.status === 'ready'
-      ? state.data.filter((customer) => !removedIds.includes(customer.id))
-      : []
-  const matches = customers.filter((customer) => matchesSearch(customer.name, query))
+      ? { ...state, data: state.data.filter((customer) => !removedIds.includes(customer.id)) }
+      : state
+
+  function changeFilters(next: CustomerFilters) {
+    // Replace: typing a search must not fill the history. Sync, so the search
+    // field shows each key at once and keeps its cursor.
+    navigate({ search: customerFiltersToSearch(next) }, { replace: true, flushSync: true })
+  }
+
+  // The button goes away with the search; the search is where to start again.
+  function clearFilters() {
+    changeFilters({ ...NO_CUSTOMER_FILTERS, sort: filters.sort })
+    searchRef.current?.focus()
+  }
+
+  function handleDeactivated() {
+    isRowGone.current = true
+    setIsAsking(false)
+    if (target) setRemovedIds((ids) => [...ids, target.id])
+    // Also updates the customers of the new sale.
+    customers.refresh()
+  }
+
+  // After deactivating, the row and its button are gone; keep the focus on the
+  // list. Returning the container would focus its first control.
+  function finalFocus() {
+    if (!isRowGone.current) return true
+    contentRef.current?.focus({ preventScroll: true })
+    return false
+  }
 
   return (
     <>
-      <PageHeader title="Clientas">
-        <Link to={paths.newCustomer} state={FROM_LIST} className={buttonVariants({ size: 'lg' })}>
-          <UserPlus aria-hidden="true" />
-          Añadir clienta
-        </Link>
+      <PageHeader
+        title="Lista de clientes"
+        detail={shown.status === 'ready' ? activeText(shown.data.length) : undefined}
+      >
+        {/* On phones the main action goes first, and both fill the width. */}
+        <div className="flex flex-col-reverse gap-2 sm:flex-row">
+          <Link
+            to={paths.inactiveCustomers}
+            className={buttonVariants({ variant: 'outline', size: 'lg' })}
+          >
+            <Archive aria-hidden="true" />
+            Ver desactivados
+          </Link>
+          <Link to={paths.newCustomer} state={FROM_LIST} className={buttonVariants({ size: 'lg' })}>
+            <UserPlus aria-hidden="true" />
+            Añadir cliente
+          </Link>
+        </div>
       </PageHeader>
 
       <OfflineNotice />
 
-      <div role="search" aria-label="Buscar clientas" className="relative">
-        <Search
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          type="search"
-          aria-label="Buscar clienta por nombre"
-          placeholder="Buscar clienta por nombre"
-          value={query}
-          onChange={(event) => setCustomerQuery(event.target.value)}
-          className="pl-11"
-        />
-      </div>
+      <section
+        aria-label="Clientes"
+        className="@container overflow-hidden rounded-xl border bg-card shadow-xs"
+      >
+        <CustomerFiltersBar filters={filters} onChange={changeFilters} searchRef={searchRef} />
 
-      <div ref={contentRef} tabIndex={-1} className="focus:outline-none">
-        {state.status === 'loading' && (
-          <LoadingStatus label="Cargando clientas…">
-            {[0, 1, 2].map((row) => (
-              <Skeleton key={row} className="h-24 rounded-xl" />
-            ))}
-          </LoadingStatus>
-        )}
-
-        {state.status === 'error' && (
-          <LoadError message="No se pudieron cargar las clientas." onRetry={retry} />
-        )}
-
-        {state.status === 'ready' && customers.length === 0 && (
-          <EmptyList icon={UserPlus}>Todavía no hay clientas. Agrega la primera.</EmptyList>
-        )}
-
-        {customers.length > 0 && matches.length === 0 && (
-          <div role="status">
-            <EmptyList icon={SearchX}>No hay clientas con ese nombre.</EmptyList>
-          </div>
-        )}
-
-        {matches.length > 0 && (
-          <CustomerTable
-            customers={matches}
-            renderActions={(customer) => (
-              <>
-                <RowAction
-                  label="Editar"
-                  ariaLabel={`Editar ${customer.name}`}
-                  icon={Pencil}
-                  to={paths.customer(customer.id)}
-                  linkState={FROM_LIST}
-                />
-                <RowAction
-                  label="Desactivar"
-                  ariaLabel={`Desactivar ${customer.name}`}
-                  icon={Archive}
-                  onClick={() => {
-                    isRowGone.current = false
-                    setTarget(customer)
-                    setIsAsking(true)
-                  }}
-                />
-              </>
-            )}
+        <div ref={contentRef} tabIndex={-1} className="focus:outline-none">
+          <CustomerList
+            customers={shown}
+            filters={filters}
+            onRetry={customers.retry}
+            onClearFilters={clearFilters}
+            onDeactivate={(customer) => {
+              isRowGone.current = false
+              setTarget(customer)
+              setIsAsking(true)
+            }}
           />
-        )}
-      </div>
+        </div>
+      </section>
 
       <DeactivateDialog
         subject={CUSTOMER_DEACTIVATION}
         item={target}
         open={isAsking}
         onClose={() => setIsAsking(false)}
-        onDeactivated={() => {
-          isRowGone.current = true
-          setIsAsking(false)
-          if (target) setRemovedIds((ids) => [...ids, target.id])
-        }}
+        onDeactivated={handleDeactivated}
         // Shows what the server has.
-        onUnconfirmed={refresh}
-        // After deactivating, the row and its button are gone; keep the focus
-        // on the list. Returning the container would focus its first control.
-        finalFocus={() => {
-          if (!isRowGone.current) return true
-          contentRef.current?.focus({ preventScroll: true })
-          return false
-        }}
+        onUnconfirmed={customers.refresh}
+        onNotFound={customers.refresh}
+        finalFocus={finalFocus}
       />
     </>
   )

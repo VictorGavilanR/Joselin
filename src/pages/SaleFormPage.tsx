@@ -102,7 +102,7 @@ function rejectionMessage(result: Extract<CreateSaleResult, { status: 'rejected'
       return CUSTOMER_REQUIRED_ERROR
     case 'customer_inactive':
     case 'customer_not_found':
-      return 'La clienta elegida está desactivada. Elige otra o reactívala.'
+      return 'El cliente elegido está desactivado. Elige otro o reactívalo.'
     default:
       return 'No se pudo guardar la venta. Revisa los datos e inténtalo de nuevo.'
   }
@@ -330,10 +330,10 @@ function SaleFormPage({
         noValidate
       >
         <fieldset disabled={isSaving} className="flex min-w-0 flex-col gap-5">
-          <FormSection title="Clienta">
+          <FormSection title="Cliente">
           <div className="flex min-w-0 flex-col gap-1.5">
             <label htmlFor="customer" className="text-sm leading-snug font-semibold">
-              {needsCustomer ? 'Clienta' : 'Clienta (opcional)'}
+              {needsCustomer ? 'Cliente' : 'Cliente (opcional)'}
             </label>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Controller
@@ -358,7 +358,7 @@ function SaleFormPage({
                       {...errorProps('customer', customerError)}
                     />
                     <ComboboxContent>
-                      <ComboboxEmpty>No hay clientas con ese nombre.</ComboboxEmpty>
+                      <ComboboxEmpty>No hay clientes con ese nombre.</ComboboxEmpty>
                       <ComboboxList>
                         {(customer: Customer) => (
                           <ComboboxItem key={customer.id} value={customer}>
@@ -376,7 +376,7 @@ function SaleFormPage({
                 className={buttonVariants({ variant: 'outline', size: 'lg', className: 'px-4' })}
               >
                 <UserPlus aria-hidden="true" />
-                Nueva clienta
+                Nuevo cliente
               </Link>
             </div>
             {customerError && (

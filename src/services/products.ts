@@ -8,10 +8,9 @@ import type {
 } from '../types/product.ts'
 import {
   SAVE_TIMEOUT_MS,
-  toProductError,
+  toRecordError,
   toSaveResult,
-  type ProductError,
-  type SaveResult,
+  type WriteResult,
 } from './saveResult.ts'
 
 const LAST_CATEGORY = 'Otros'
@@ -104,7 +103,7 @@ export async function updateProduct(id: string, changes: ProductFields) {
 }
 
 /** A write on one product, with the refusals that get their own message. */
-export type ProductWriteResult = SaveResult | ProductError
+export type ProductWriteResult = WriteResult
 
 /** Deactivates or reactivates a product. */
 export async function setProductActive(id: string, isActive: boolean): Promise<ProductWriteResult> {
@@ -117,7 +116,7 @@ export async function setProductActive(id: string, isActive: boolean): Promise<P
     .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
     .single()
 
-  return toProductError(response) ?? toSaveResult(response)
+  return toRecordError(response) ?? toSaveResult(response)
 }
 
 /** `in-use`: the server refused because other records depend on the product. */
@@ -133,5 +132,5 @@ export async function deleteProduct(id: string): Promise<DeleteResult> {
     .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
 
   if (response.error?.code === IN_USE_CODE) return 'in-use'
-  return toProductError(response) ?? toSaveResult(response)
+  return toRecordError(response) ?? toSaveResult(response)
 }

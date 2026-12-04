@@ -14,6 +14,7 @@ import type { FormHandle } from '../lib/leaveGuard.ts'
 import { paths } from '../lib/routes.ts'
 import { supabase } from '../lib/supabase.ts'
 import { UserContext } from '../lib/userContext.ts'
+import { listActiveCustomers } from '../services/customers.ts'
 import { listActiveProducts } from '../services/products.ts'
 
 const SAVING_ERROR = 'Espera a que termine de guardarse antes de salir.'
@@ -23,6 +24,10 @@ const isFormPath = (path: string) =>
   path === paths.newSale ||
   (matchPath('/inventario/:id', path) !== null &&
     matchPath(paths.inactiveProducts, path) === null)
+
+/** New and edit customer. */
+const isCustomerFormPath = (path: string) =>
+  matchPath('/clientes/:id', path) !== null && matchPath(paths.inactiveCustomers, path) === null
 
 /** The title set in the router's `handle` of the deepest matched route. */
 function pageTitle(matches: UIMatch[]) {
@@ -44,7 +49,13 @@ function AppLayout() {
     pathname === paths.products ? search : '',
   )
   if (pathname === paths.products && search !== productListSearch) setProductListSearch(search)
-  const [customerQuery, setCustomerQuery] = useState('')
+  const customers = useLoad(listActiveCustomers)
+  const [customerListSearch, setCustomerListSearch] = useState(
+    pathname === paths.customers ? search : '',
+  )
+  if (pathname === paths.customers && search !== customerListSearch) {
+    setCustomerListSearch(search)
+  }
   const [isSigningOut, setIsSigningOut] = useState(false)
   const formRef = useRef<FormHandle>(null)
   const mainRef = useRef<HTMLElement>(null)
@@ -94,10 +105,11 @@ function AppLayout() {
     // Leaving a form reloads, to show its changes. The list stays on screen
     // meanwhile, so the way back shows no skeleton.
     if (isFormPath(previous)) products.refresh()
+    if (isCustomerFormPath(previous)) customers.refresh()
 
     mainRef.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
-  }, [pathname, products])
+  }, [pathname, products, customers])
 
   async function signOut() {
     setIsSigningOut(true)
@@ -142,8 +154,8 @@ function AppLayout() {
   const context: LayoutData = {
     products,
     productListSearch,
-    customerQuery,
-    setCustomerQuery,
+    customers,
+    customerListSearch,
     formRef,
     avatarUrl,
   }

@@ -9,7 +9,7 @@ export const MAX_PRICE = MAX_UNIT_COST
 export const MAX_PERCENT = 100
 
 export const CUSTOMER_REQUIRED_ERROR =
-  'Elige una clienta: es necesaria si queda saldo por pagar o hay productos por pedido.'
+  'Elige un cliente: es necesaria si queda saldo por pagar o hay productos por pedido.'
 
 const item = z.object({
   product_id: z.string().min(1),

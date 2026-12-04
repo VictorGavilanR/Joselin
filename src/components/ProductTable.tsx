@@ -15,21 +15,20 @@ import { expiryStatus, type ExpiryStatus } from '../lib/date.ts'
 import { expiryCounts, expiryDates, isLowStock } from '../lib/productStatus.ts'
 import type { ProductWithNames } from '../types/product.ts'
 import ExpiryInfo from './ExpiryInfo.tsx'
+import {
+  ACTIONS,
+  ACTIONS_CELL,
+  ACTIONS_HEAD,
+  CARD_ONLY,
+  CELL,
+  HEAD,
+  HEADER_ROW_GROUP,
+  ROW,
+  TABLE_ONLY,
+} from './inCardTable.ts'
 
-// The table sits inside a bordered card (`bg-card`), which draws the frame.
-// Each row is a block separated by a border in a narrow container and a table
-// row in a wide one. Rows enter one after the other (`stagger`); keyed by
-// product, so a row that stays while filtering does not enter again.
-const ROW =
-  'stagger grid animate-in grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-3 border-b px-4 pt-4 pb-2 duration-300 ease-out fill-mode-both fade-in-0 last:border-b-0 hover:bg-transparent @4xl:table-row @4xl:hover:bg-muted/50 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
-// Horizontal padding shared by headers and cells.
-const PAD_X = '@4xl:px-3 @min-[58rem]:px-4 @4xl:first:pl-5'
-const CELL = `block min-w-0 p-0 @4xl:table-cell @4xl:py-3.5 @4xl:align-middle ${PAD_X}`
-const HEAD = `h-11 ${PAD_X} text-xs font-semibold tracking-wide text-inherit uppercase`
-// Shown only in narrow rows, where there are no column headers.
-const CARD_ONLY = '@4xl:hidden'
-// Shown only in the table.
-const TABLE_ONLY = 'hidden @4xl:table-cell'
+// Narrow rows: name and price on top, badges below, then the actions.
+const PRODUCT_ROW = `${ROW} grid-cols-[minmax(0,1fr)_auto]`
 
 /** Marks an empty column. */
 function Dash() {
@@ -82,16 +81,14 @@ function ProductTable({ products, renderActions }: ProductTableProps) {
   return (
     <div className="@container">
       <Table className="block @4xl:table">
-        <TableHeader className="hidden border-b bg-muted/50 text-muted-foreground @4xl:table-header-group">
+        <TableHeader className={HEADER_ROW_GROUP}>
           <TableRow className="hover:bg-transparent">
             {/* Secondary columns get a share of the width; "Producto" takes the rest. */}
             <TableHead className={HEAD}>Producto</TableHead>
             <TableHead className={`${HEAD} w-[16%]`}>Stock</TableHead>
             <TableHead className={`${HEAD} w-[20%]`}>Vencimiento</TableHead>
             <TableHead className={`${HEAD} w-[11%] text-right`}>Precio</TableHead>
-            <TableHead className={`${HEAD} w-px text-right @4xl:pr-5 @min-[58rem]:pr-5`}>
-              Acciones
-            </TableHead>
+            <TableHead className={ACTIONS_HEAD}>Acciones</TableHead>
           </TableRow>
         </TableHeader>
 
@@ -110,7 +107,7 @@ function ProductTable({ products, renderActions }: ProductTableProps) {
                 // Reachable from code, so "Mostrar más" can move the focus here.
                 tabIndex={-1}
                 style={{ '--stagger': index } as CSSProperties}
-                className={ROW}
+                className={PRODUCT_ROW}
               >
                 <th
                   scope="row"
@@ -164,10 +161,8 @@ function ProductTable({ products, renderActions }: ProductTableProps) {
                   </span>
                 </TableCell>
 
-                <TableCell
-                  className={`${CELL} col-span-2 row-start-3 border-t pt-2 @4xl:w-px @4xl:border-t-0 @4xl:py-2 @4xl:pr-3 @min-[58rem]:pr-3`}
-                >
-                  <div className="-mx-2 flex items-center gap-1 @4xl:mx-0 @4xl:justify-end">
+                <TableCell className={`${ACTIONS_CELL} col-span-2 row-start-3`}>
+                  <div className={ACTIONS}>
                     {renderActions(product)}
                   </div>
                 </TableCell>

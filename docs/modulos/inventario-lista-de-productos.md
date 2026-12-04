@@ -166,7 +166,7 @@ Las demás negativas siguen mostrando el mensaje general ("No se pudo desactivar
 | Recarga | Al entrar, con "Reintentar", después de desactivar o eliminar, al salir de un formulario (sin esqueleto) y cuando un formulario cambia el stock. No se actualiza sola ni al reconectarse |
 | Desactivar | `update` de `is_active` a `false`, con 15 s de espera máxima. Si no actualiza ninguna fila responde PGRST116 ("ya no existe") |
 | Eliminar | Función `delete_product(p_id)` (security definer); responde `product_in_use` (23503) si algo depende del producto y `product_not_found` (P0002) si ya no existe |
-| Sesión vencida | Estado 401 o los códigos PGRST301–303 del token; se traducen en `toProductError` (`saveResult.ts`) |
+| Sesión vencida | Estado 401 o los códigos PGRST301–303 del token; se traducen en `toRecordError` (`saveResult.ts`), compartida con clientes |
 
 ## Mejoras hechas
 
@@ -175,7 +175,7 @@ Las demás negativas siguen mostrando el mensaje general ("No se pudo desactivar
 | 1 | Sin stock no tenía etiqueta: solo un "0" amarillo, igual que stock bajo | Etiqueta "Sin stock" con borde y el ícono de caja tachada; la pastilla de cantidad queda neutra y solo stock bajo usa amarillo. También en Desactivados |
 | 2 | La etiqueta de vencimiento miraba solo el lote más cercano y los filtros todos los lotes | Si la fecha mostrada ya venció y hay lotes por vencer, se agrega la línea "+N lote(s) por vencer". El caso contrario no puede pasar: una fecha vencida siempre es anterior a una por vencer |
 | 3 | La etiqueta decía "Vence pronto" y el filtro "Por vencer" | La etiqueta dice "Por vencer" en la lista, Desactivados y la lista de lotes del formulario |
-| 4 | Sin conexión "Desactivar" seguía activo | "Desactivar" se deshabilita sin conexión, como "Eliminar", y el diálogo muestra "Sin conexión. Conéctate para desactivarlo." con el botón de confirmar deshabilitado (en clientas: "…desactivarla.") |
+| 4 | Sin conexión "Desactivar" seguía activo | "Desactivar" se deshabilita sin conexión, como "Eliminar", y el diálogo muestra "Sin conexión. Conéctate para desactivarlo." con el botón de confirmar deshabilitado (en clientes: igual) |
 | 5 | Al volver de un formulario aparecía el esqueleto de carga | La lista se recarga sin ocultarse |
 | 6 | No decía cuántos productos había | Contador "N productos" o "X de N productos", anunciado a lectores de pantalla |
 | 7 | No se podía ordenar | Selector "Ordenar por": nombre, precio (los dos sentidos), cantidad y vencimiento más próximo. Se eligió un selector en vez de encabezados clicables porque funciona igual en tabla y tarjetas |
@@ -203,11 +203,11 @@ Prioridad: **Alta** confunde o puede llevar a error hoy, **Media** ahorra tiempo
 |-------|---------|
 | Ruta y título | `src/lib/routes.ts`, `src/router.tsx` |
 | Página y dirección | `src/pages/ProductListPage.tsx` |
-| Estados, contador, "Quitar filtros", orden, "Mostrar más" y acciones | `src/components/ProductList.tsx` |
+| Estados, contador, "Quitar filtros", orden, "Mostrar más" y acciones | `src/components/ProductList.tsx`, `src/components/ListPaging.tsx`, `src/hooks/useShowMore.ts` |
 | Tarjetas de estado | `src/components/ProductStatusCards.tsx` |
-| Tabla y tarjetas | `src/components/ProductTable.tsx`, `ExpiryInfo.tsx`, `RowAction.tsx` |
+| Tabla y tarjetas | `src/components/ProductTable.tsx`, `inCardTable.ts`, `ExpiryInfo.tsx`, `RowAction.tsx`, `EmptyList.tsx` |
 | Menú "Más acciones" | `src/components/RowActionsMenu.tsx`, `src/components/ui/dropdown-menu.tsx` |
-| Filtros y orden | `src/components/ProductFiltersBar.tsx`, `src/lib/productFilters.ts`, `src/lib/productStatus.ts`, `src/lib/search.ts` |
+| Filtros y orden | `src/components/ProductFiltersBar.tsx`, `src/lib/productFilters.ts`, `src/lib/productStatus.ts`, `src/lib/search.ts`, `src/lib/urlParams.ts` |
 | Fechas y precios | `src/lib/date.ts`, `src/lib/currency.ts` |
 | Diálogos | `src/components/DeactivateDialog.tsx`, `src/components/deactivation.ts`, `src/components/DeleteDialog.tsx`, `src/components/saveFeedback.ts` |
 | Datos | `src/services/products.ts`, `src/services/saveResult.ts`, `src/hooks/useLoad.ts`, `src/pages/AppLayout.tsx`, `src/hooks/useLayoutData.ts` |

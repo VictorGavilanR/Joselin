@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.ts'
-import type { ProductError, SaveResult } from '../services/saveResult.ts'
+import type { WriteResult } from '../services/saveResult.ts'
 import type { DeactivationSubject } from './deactivation.ts'
 import { OFFLINE_ERROR, SESSION_ENDED_ERROR, showUnconfirmedError } from './saveFeedback.ts'
 import { Spinner } from './Spinner.tsx'
@@ -65,7 +65,7 @@ function DeactivateDialog({
     setIsSaving(true)
     onSavingChange?.(true)
 
-    let result: SaveResult | ProductError
+    let result: WriteResult
     try {
       result = await subject.setActive(item.id, false)
     } catch {

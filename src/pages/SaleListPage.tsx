@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import LoadError from '../components/LoadError.tsx'
 import OfflineNotice from '../components/OfflineNotice.tsx'
 import PageHeader from '../components/PageHeader.tsx'
-import { EmptyList } from '../components/ProductList.tsx'
+import EmptyList from '../components/EmptyList.tsx'
 import SaleTable from '../components/SaleTable.tsx'
 import { LoadingStatus } from '../components/Spinner.tsx'
 import { useLoad } from '../hooks/useLoad.ts'
@@ -53,8 +53,8 @@ function SaleListPage() {
           />
           <Input
             type="search"
-            aria-label="Buscar por clienta o producto"
-            placeholder="Buscar por clienta o producto"
+            aria-label="Buscar por cliente o producto"
+            placeholder="Buscar por cliente o producto"
             value={filters.query}
             onChange={(event) => set({ query: event.target.value })}
             className="pl-11"
