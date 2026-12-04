@@ -3,27 +3,16 @@
 @import 'shadcn/tailwind.css';
 
 /*
- * Self-hosted fonts, so nothing is requested from other sites and they work
- * offline. Only the latin, upright files are declared: Spanish needs no more.
+ * One self-hosted font, Plus Jakarta Sans, so nothing is requested from other
+ * sites and it works offline. Only the latin, upright file is declared: Spanish
+ * needs no more.
  */
 @font-face {
-  font-family: 'DM Sans Variable';
+  font-family: 'Plus Jakarta Sans Variable';
   font-style: normal;
   font-display: swap;
-  font-weight: 100 1000;
-  src: url('@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2')
-    format('woff2-variations');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
-    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
-    U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: 'Playfair Display Variable';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400 900;
-  src: url('@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2')
+  font-weight: 200 800;
+  src: url('@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2')
     format('woff2-variations');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
     U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
@@ -38,79 +27,118 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * "Beauty Elegant" palette, light and dark. Contrast notes (both themes):
- * - Text colors: foreground, muted-foreground, primary and destructive (all 4.5:1 or more).
- * - `secondary`, `success` and `warning` are only used for fills, borders and icons.
- * - `brand-surface` is the light backing the logo keeps in both themes, since its
- *   plum strokes vanish on a dark surface.
+ * Palette: "Silver Glow" (light, `:root`) and "Dark Chrome Glow" (dark, `.dark`).
+ * These 8 `--palette-*` variables per theme are the only theme colors: every
+ * other color in the app (tokens below, shimmer, shadows, the browser
+ * `theme-color`, the PWA manifest through `vite.config.ts` and the icons through
+ * `joselin-logo-assets`) is derived from them. Change a value here and the whole
+ * app follows. `--palette-background` and `--palette-coral` must stay plain hex:
+ * the Vite plugin and the icon generator read them as text.
+ *
+ * Owner decision: the exact colors are kept although, in light, coral and
+ * turquoise text and white on coral are below 4.5:1 (white on coral 2.6:1,
+ * turquoise text 2.1:1, secondary text 3.8:1). Do not darken them.
  */
 :root {
   color-scheme: light;
 
-  --background: #faf8f6;
-  --foreground: #29242a;
-  --card: #ffffff;
-  --card-foreground: #29242a;
-  --popover: #ffffff;
-  --popover-foreground: #29242a;
-  --primary: #6d3b63;
-  --primary-foreground: #ffffff;
-  --secondary: #d9a6b5;
-  --secondary-foreground: #29242a;
-  --muted: #f7edf1;
-  --muted-foreground: #6a5d68;
-  --accent: #f7edf1;
-  --accent-foreground: #6d3b63;
-  --destructive: #a4262c;
-  --success: #66856a;
-  --warning: #c58a43;
-  --border: #ece0e4;
-  /* Darker than `border`: a field's edge needs 3:1. */
-  --input: #948391;
-  --ring: #6d3b63;
-  --brand-surface: #f7edf1;
-  --radius: 0.75rem;
+  --palette-background: #f3f5f7;
+  --palette-surface: #ffffff;
+  --palette-silver: #e1e6ea;
+  --palette-coral: #ff796f;
+  --palette-turquoise: #36c6c3;
+  --palette-text: #34434b;
+  --palette-border: #d8dee3;
+  --palette-secondary: #75858d;
 }
 
-/*
- * Dark: plum-tinted near-black surfaces (raised ones are lighter) and a soft
- * rose primary. Contrast on `card`: foreground 14.2:1, muted-foreground 7.5:1,
- * primary 8.7:1, destructive 7.0:1, input 3.6:1; primary-foreground on primary
- * 8.9:1, white on secondary 4.8:1.
- */
 .dark {
   color-scheme: dark;
 
-  --background: #1a1519;
-  --foreground: #f3ebf0;
-  --card: #241c23;
-  --card-foreground: #f3ebf0;
-  --popover: #2a2129;
-  --popover-foreground: #f3ebf0;
-  --primary: #e8a9cb;
-  --primary-foreground: #2b1428;
-  --secondary: #9a6177;
-  --secondary-foreground: #ffffff;
-  --muted: #30262f;
-  --muted-foreground: #b9aab6;
-  --accent: #3a2a37;
-  --accent-foreground: #f2c3dc;
-  --destructive: #f28b8b;
-  --success: #7fae86;
-  --warning: #d9a35a;
-  --border: #3b3039;
-  --input: #806f7e;
-  --ring: #e8a9cb;
-  --brand-surface: #f3e4ec;
+  --palette-background: #151a20;
+  --palette-surface: #202831;
+  --palette-silver: #39434d;
+  --palette-coral: #ff796f;
+  --palette-turquoise: #36c6c3;
+  --palette-text: #f2f4f6;
+  --palette-border: #35404a;
+  --palette-secondary: #a0adb6;
+}
+
+/*
+ * Constants that are not theme colors: `white` is the text on coral and
+ * destructive fills in both themes and the base of the glints; `black` tints the
+ * shadows in dark. Status colors (destructive, success, warning) are not in the
+ * palette: each is one fixed hue (crimson leaning pink, so it never reads as the
+ * coral; green; amber) pulled 15–25% toward `--palette-text`, which darkens it in
+ * light and lightens it in dark. `success` and `warning` are fills, borders and
+ * icons only, never text.
+ *
+ * Declared on `:root` only: `.dark` sits on the same element, so every `var()`
+ * here resolves with the palette of the active theme.
+ */
+:root {
+  --on-color: white;
+  --hue-danger: #e11d48;
+  --hue-success: #3fa34d;
+  --hue-warning: #e3a008;
+
+  --background: var(--palette-background);
+  --foreground: var(--palette-text);
+  --card: var(--palette-surface);
+  --card-foreground: var(--palette-text);
+  --popover: var(--palette-surface);
+  --popover-foreground: var(--palette-text);
+  --primary: var(--palette-coral);
+  --primary-foreground: var(--on-color);
+  /* Soft coral tile (e.g. a highlighted card): coral washed into the surface. */
+  --primary-soft: color-mix(in oklab, var(--palette-coral) 14%, var(--palette-surface));
+  --secondary: var(--palette-silver);
+  --secondary-foreground: var(--palette-text);
+  --muted: var(--palette-silver);
+  --muted-foreground: var(--palette-secondary);
+  /* Light turquoise tile in light, dark teal in dark. */
+  --accent: color-mix(in oklab, var(--palette-turquoise) 15%, var(--palette-surface));
+  --accent-foreground: var(--palette-turquoise);
+  --destructive: color-mix(in oklab, var(--hue-danger) 85%, var(--palette-text));
+  --success: color-mix(in oklab, var(--hue-success) 85%, var(--palette-text));
+  --warning: color-mix(in oklab, var(--hue-warning) 85%, var(--palette-text));
+  --border: var(--palette-border);
+  /* Field edges sit between the border and the secondary text, so they show. */
+  --input: color-mix(in oklab, var(--palette-secondary) 65%, var(--palette-border));
+  --ring: var(--palette-turquoise);
+  --radius: 0.75rem;
+
+  /* Shimmer: silver stops for `bg-silver`, the `sheen-border` edge and the glints. */
+  --silver-1: color-mix(in oklab, var(--palette-surface) 60%, var(--palette-background));
+  --silver-2: color-mix(in oklab, var(--palette-silver) 50%, var(--palette-background));
+  --silver-edge-1: var(--palette-border);
+  --silver-edge-2: color-mix(in oklab, var(--palette-secondary) 45%, var(--palette-border));
+  --glint: color-mix(in srgb, var(--on-color) 22%, transparent);
+  --glint-strong: color-mix(in srgb, var(--on-color) 40%, transparent);
+
+  /* Shadows: tinted with the text color in light, neutral black in dark. */
+  --shadow-tint: var(--palette-text);
+  --elevation-raised: 0 12px 32px -12px color-mix(in srgb, var(--shadow-tint) 16%, transparent);
+}
+
+.dark {
+  --destructive: color-mix(in oklab, var(--hue-danger) 75%, var(--palette-text));
+  --success: color-mix(in oklab, var(--hue-success) 75%, var(--palette-text));
+  --warning: color-mix(in oklab, var(--hue-warning) 80%, var(--palette-text));
+  --glint: color-mix(in srgb, var(--on-color) 14%, transparent);
+  --glint-strong: color-mix(in srgb, var(--on-color) 30%, transparent);
+  --shadow-tint: black;
+  --elevation-raised: 0 12px 32px -12px color-mix(in srgb, var(--shadow-tint) 60%, transparent);
 }
 
 @theme inline {
   /*
-   * `font-sans` is the body font (text, buttons, forms and tables) and
-   * `font-heading` is for prominent headings only.
+   * One family: `font-heading` stays as a token for prominent headings (they
+   * use a heavier weight), so components keep their classes.
    */
-  --font-sans: 'DM Sans Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-heading: 'Playfair Display Variable', ui-serif, Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -120,6 +148,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -132,7 +161,23 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-brand-surface: var(--brand-surface);
+
+  /* Tailwind's shadow scale, tinted from the palette instead of plain black. */
+  --shadow-2xs: 0 1px color-mix(in srgb, var(--shadow-tint) 5%, transparent);
+  --shadow-xs: 0 1px 2px 0 color-mix(in srgb, var(--shadow-tint) 5%, transparent);
+  --shadow-sm:
+    0 1px 3px 0 color-mix(in srgb, var(--shadow-tint) 10%, transparent),
+    0 1px 2px -1px color-mix(in srgb, var(--shadow-tint) 10%, transparent);
+  --shadow-md:
+    0 4px 6px -1px color-mix(in srgb, var(--shadow-tint) 10%, transparent),
+    0 2px 4px -2px color-mix(in srgb, var(--shadow-tint) 10%, transparent);
+  --shadow-lg:
+    0 10px 15px -3px color-mix(in srgb, var(--shadow-tint) 10%, transparent),
+    0 4px 6px -4px color-mix(in srgb, var(--shadow-tint) 10%, transparent);
+  --shadow-xl:
+    0 20px 25px -5px color-mix(in srgb, var(--shadow-tint) 10%, transparent),
+    0 8px 10px -6px color-mix(in srgb, var(--shadow-tint) 10%, transparent);
+  --shadow-2xl: 0 25px 50px -12px color-mix(in srgb, var(--shadow-tint) 25%, transparent);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -203,4 +248,82 @@
  */
 @utility stagger {
   --tw-animation-delay: calc(min(var(--stagger, 0), 6) * 40ms);
+}
+
+/*
+ * Silver shimmer ("brillos"), kept subtle for a daily work app. All are static
+ * except `shine`, which sweeps once on hover and is hidden under reduced motion.
+ */
+
+/* Brushed-silver surface: the sidebar, the top bar and the sign-in panel. */
+@utility bg-silver {
+  background-color: var(--silver-1);
+  background-image: linear-gradient(
+    135deg,
+    var(--silver-1) 0%,
+    var(--silver-2) 38%,
+    var(--silver-1) 55%,
+    var(--silver-2) 100%
+  );
+}
+
+/*
+ * Metallic edge for a `bg-card` box with a `border`: the border shows a silver
+ * gradient instead of a flat line. Clear it with `bg-none` where it must go.
+ */
+@utility sheen-border {
+  border-color: transparent;
+  background-image:
+    linear-gradient(var(--card), var(--card)),
+    linear-gradient(
+      135deg,
+      var(--silver-edge-2) 0%,
+      var(--silver-edge-1) 35%,
+      var(--silver-edge-2) 60%,
+      var(--silver-edge-1) 100%
+    );
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}
+
+/*
+ * Static gloss on a filled surface (e.g. the coral summary card). A small
+ * glow in the top right corner only, away from where text sits, so text
+ * contrast on the fill is not lowered.
+ */
+@utility sheen {
+  background-image: radial-gradient(14rem 5rem at 100% 0%, var(--glint), transparent);
+}
+
+/* A narrow light band that crosses the element once on hover. */
+@utility shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 35%, var(--glint-strong) 50%, transparent 65%);
+    transform: translateX(-110%);
+  }
+
+  &:hover::after {
+    transform: translateX(110%);
+    transition: transform 700ms ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      display: none;
+    }
+  }
+}
+
+/* Raised card shadow (the sign-in card on small screens). */
+@utility shadow-raised {
+  box-shadow: var(--elevation-raised);
 }

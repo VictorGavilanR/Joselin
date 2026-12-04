@@ -10,8 +10,34 @@ export type ResolvedTheme = 'light' | 'dark'
 const THEME_KEY = 'joselin:theme'
 const DARK_QUERY = '(prefers-color-scheme: dark)'
 
-/** Browser bar colors, also set in the `theme-color` metas of `index.html`. */
-const THEME_COLORS: Record<ResolvedTheme, string> = { light: '#6d3b63', dark: '#1a1519' }
+/**
+ * Browser bar color of each theme: `--palette-background` of `src/index.css`,
+ * read from the stylesheet so the palette stays the single source. The metas
+ * in `index.html` get the same values at build time (see `vite.config.ts`).
+ */
+const themeColors: Partial<Record<ResolvedTheme, string>> = {}
+
+function readThemeColor(theme: ResolvedTheme): string {
+  const known = themeColors[theme]
+  if (known) return known
+  // `.dark` is on <html> too, so a computed style gives only the active theme:
+  // the value is read from the `:root` or `.dark` rule instead.
+  const selector = theme === 'dark' ? '.dark' : ':root'
+  for (const sheet of document.styleSheets) {
+    let rules: CSSRuleList
+    try {
+      rules = sheet.cssRules
+    } catch {
+      continue
+    }
+    for (const rule of rules) {
+      if (!(rule instanceof CSSStyleRule) || rule.selectorText !== selector) continue
+      const value = rule.style.getPropertyValue('--palette-background').trim()
+      if (value) return (themeColors[theme] = value)
+    }
+  }
+  return ''
+}
 
 function isChoice(value: unknown): value is ThemeChoice {
   return value === 'light' || value === 'dark' || value === 'system'
@@ -42,7 +68,9 @@ function updateThemeColor() {
   for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
     // Automatic keeps each meta on its own media; a forced theme sets both.
     const ownTheme: ResolvedTheme = meta.media.includes('dark') ? 'dark' : 'light'
-    meta.content = THEME_COLORS[choice === 'system' ? ownTheme : resolved]
+    const color = readThemeColor(choice === 'system' ? ownTheme : resolved)
+    // Before the stylesheet loads the build-time value stays.
+    if (color) meta.content = color
   }
 }
 

@@ -278,7 +278,7 @@ function Sidebar({ isSigningOut, onNavigate, onSignOut }: SidebarProps) {
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto p-4">
       <p className="flex shrink-0 justify-center">
-        <Logo className="h-auto w-40" />
+        <Logo className="text-3xl" />
       </p>
       <nav aria-label="Principal" className="flex flex-1 flex-col gap-4">
         <NavLink item={home} onNavigate={onNavigate} />
@@ -361,7 +361,7 @@ function SidebarRail({ isSigningOut, onSignOut }: Omit<SidebarProps, 'onNavigate
   return (
     <div className="flex h-full flex-col items-center gap-5 overflow-y-auto px-2 py-4">
       <p className="flex shrink-0 justify-center">
-        <Logo variant="emblem" className="h-auto w-10" />
+        <Logo variant="emblem" className="size-10 text-xl" />
       </p>
       <nav aria-label="Principal" className="flex flex-1 flex-col items-center gap-4">
         <Tooltip>
@@ -468,7 +468,7 @@ function AppShell({
       <aside
         id={sidebarId}
         className={cn(
-          'sticky top-0 hidden h-dvh shrink-0 overflow-hidden border-r bg-card transition-[width] duration-200 ease-out md:block',
+          'sticky top-0 hidden h-dvh shrink-0 overflow-hidden border-r bg-silver transition-[width] duration-200 ease-out md:block',
           isCollapsed ? 'w-18' : 'w-64',
         )}
       >
@@ -489,7 +489,7 @@ function AppShell({
           three columns, the outer two of equal width, so the search stays in
           the middle of the bar whatever the sides hold.
         */}
-        <header className="sticky top-0 z-10 flex h-16 items-center gap-1 border-b bg-card px-2 sm:gap-2 sm:px-4 md:grid md:grid-cols-[1fr_minmax(0,28rem)_1fr] md:gap-4 md:px-8">
+        <header className="sticky top-0 z-10 flex h-16 items-center gap-1 border-b bg-silver px-2 sm:gap-2 sm:px-4 md:grid md:grid-cols-[1fr_minmax(0,28rem)_1fr] md:gap-4 md:px-8">
           <div className="flex shrink-0 items-center">
             <Sheet
               open={isDrawerOpen}

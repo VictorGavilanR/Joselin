@@ -36,7 +36,7 @@ function alerts(products: ProductWithNames[]) {
       label: 'Sin stock',
       value: count('out-of-stock'),
       Icon: PackageX,
-      tone: 'bg-muted text-primary',
+      tone: 'bg-accent text-accent-foreground',
     },
     {
       label: 'Stock bajo',
@@ -63,7 +63,7 @@ function Summary({ products }: { products: ProductWithNames[] }) {
   return (
     <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {/* The whole card is a link: it lifts on hover and gives way on press. */}
-      <div className="relative grid animate-in grid-cols-[1fr_auto] items-end gap-x-4 gap-y-1 rounded-2xl bg-primary p-6 text-primary-foreground shadow-sm transition-[background-color,box-shadow,translate,scale] duration-300 ease-out fill-mode-both fade-in-0 slide-in-from-bottom-2 hover:-translate-y-0.5 hover:bg-primary/95 hover:shadow-lg active:translate-y-0 active:scale-[0.99] sm:col-span-2 lg:col-span-4">
+      <div className="relative grid animate-in grid-cols-[1fr_auto] items-end gap-x-4 gap-y-1 sheen shine rounded-2xl bg-primary p-6 text-primary-foreground shadow-sm transition-[background-color,box-shadow,translate,scale] duration-300 ease-out fill-mode-both fade-in-0 slide-in-from-bottom-2 hover:-translate-y-0.5 hover:bg-primary/95 hover:shadow-lg active:translate-y-0 active:scale-[0.99] sm:col-span-2 lg:col-span-4">
         <dt className="col-span-2 font-medium">Productos activos</dt>
         <dd className="text-5xl font-semibold tabular-nums">
           <CountUp value={products.length} />
@@ -85,7 +85,7 @@ function Summary({ products }: { products: ProductWithNames[] }) {
           key={label}
           // Each card enters a little after the previous one (and the main card).
           style={{ '--stagger': index + 1 } as CSSProperties}
-          className="stagger grid animate-in grid-cols-[1fr_auto] items-center gap-3 rounded-xl border bg-card p-4 shadow-xs transition-shadow duration-300 ease-out fill-mode-both fade-in-0 slide-in-from-bottom-2 hover:shadow-md lg:grid-cols-1"
+          className="stagger grid animate-in grid-cols-[1fr_auto] items-center gap-3 rounded-xl border bg-card sheen-border p-4 shadow-xs transition-shadow duration-300 ease-out fill-mode-both fade-in-0 slide-in-from-bottom-2 hover:shadow-md lg:grid-cols-1"
         >
           <dt className="flex items-center gap-3 font-medium">
             <span
