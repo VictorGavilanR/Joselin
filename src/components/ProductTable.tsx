@@ -1,4 +1,4 @@
-import { TriangleAlert } from 'lucide-react'
+import { PackageX, TriangleAlert } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -11,8 +11,8 @@ import {
 } from '@/components/ui/table'
 import { formatCLP } from '../lib/currency.ts'
 import { BADGE_ENTER } from '../lib/motion.ts'
-import { nearestExpiry } from '../lib/date.ts'
-import { isLowStock } from '../lib/productStatus.ts'
+import { expiryStatus, type ExpiryStatus } from '../lib/date.ts'
+import { expiryCounts, expiryDates, isLowStock } from '../lib/productStatus.ts'
 import type { ProductWithNames } from '../types/product.ts'
 import ExpiryInfo from './ExpiryInfo.tsx'
 
@@ -21,7 +21,7 @@ import ExpiryInfo from './ExpiryInfo.tsx'
 // rows only fade. Keyed by product, so a row that stays while filtering does
 // not enter again.
 const ROW =
-  'stagger grid animate-in grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 rounded-xl border bg-card px-4 pt-5 pb-3 shadow-xs transition-[box-shadow,background-color] duration-300 ease-out fill-mode-both fade-in-0 slide-in-from-bottom-2 hover:bg-card hover:shadow-md @4xl:table-row @4xl:rounded-none @4xl:border-0 @4xl:border-b @4xl:shadow-none @4xl:slide-in-from-bottom-0 @4xl:last:border-b-0 @4xl:even:bg-muted/30 @4xl:hover:bg-muted/70 @4xl:hover:shadow-none'
+  'stagger grid animate-in grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 rounded-xl border bg-card px-4 pt-5 pb-3 shadow-xs transition-[box-shadow,background-color] duration-300 ease-out fill-mode-both fade-in-0 slide-in-from-bottom-2 hover:bg-card hover:shadow-md @4xl:table-row @4xl:rounded-none @4xl:border-0 @4xl:border-b @4xl:shadow-none @4xl:slide-in-from-bottom-0 @4xl:last:border-b-0 @4xl:even:bg-muted/30 @4xl:hover:bg-muted/70 @4xl:hover:shadow-none outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
 // Horizontal padding shared by headers and cells: a little tighter just above
 // the breakpoint, so every column fits without scrolling.
 const PAD_X = '@4xl:px-3 @min-[58rem]:px-4'
@@ -39,6 +39,17 @@ function Dash() {
       —
     </span>
   )
+}
+
+/**
+ * The cell shows the nearest date. When it is past, batches that expire soon
+ * would go unseen, although the "Por vencer" filter finds the product. (An
+ * expired date always comes before one that expires soon, so the reverse
+ * cannot happen.)
+ */
+function otherBatchesText(nearest: ExpiryStatus, counts: { soon: number }) {
+  if (nearest !== 'expired' || counts.soon === 0) return undefined
+  return counts.soon === 1 ? '+1 lote por vencer' : `+${counts.soon} lotes por vencer`
 }
 
 interface ProductTableProps {
@@ -71,7 +82,8 @@ function ProductTable({ products, renderActions }: ProductTableProps) {
 
           <TableBody className="flex flex-col gap-3 @4xl:table-row-group">
             {products.map((product, index) => {
-              const expiry = nearestExpiry(product.batches)
+              const expiry = expiryDates(product).at(0)
+              const otherBatches = expiry && otherBatchesText(expiryStatus(expiry), expiryCounts(product))
               const isOutOfStock = product.stock_quantity === 0
               const isLow = isLowStock(product)
               const number = index + 1
@@ -79,6 +91,9 @@ function ProductTable({ products, renderActions }: ProductTableProps) {
               return (
                 <TableRow
                   key={product.id}
+                  data-row={index}
+                  // Reachable from code, so "Mostrar más" can move the focus here.
+                  tabIndex={-1}
                   style={{ '--stagger': index } as CSSProperties}
                   className={ROW}
                 >
@@ -123,7 +138,12 @@ function ProductTable({ products, renderActions }: ProductTableProps) {
 
                   <TableCell className={`${CELL} col-start-1 row-start-4 mt-2 @4xl:mt-0 @4xl:min-w-28`}>
                     {expiry ? (
-                      <ExpiryInfo date={expiry} prefixClassName={CARD_ONLY} />
+                      <span className="flex flex-col gap-1">
+                        <ExpiryInfo date={expiry} prefixClassName={CARD_ONLY} />
+                        {otherBatches && (
+                          <span className="text-sm text-muted-foreground">{otherBatches}</span>
+                        )}
+                      </span>
                     ) : (
                       <Dash />
                     )}
@@ -139,6 +159,12 @@ function ProductTable({ products, renderActions }: ProductTableProps) {
                     className={`${CELL} col-start-2 row-start-4 mt-2 justify-self-end text-right tabular-nums @4xl:mt-0 @4xl:text-center`}
                   >
                     <span className="flex flex-col items-end gap-1 @4xl:items-center">
+                      {isOutOfStock && (
+                        <Badge variant="outline" className={`text-sm ${BADGE_ENTER}`}>
+                          <PackageX aria-hidden="true" />
+                          Sin stock
+                        </Badge>
+                      )}
                       {isLow && (
                         <Badge variant="warning" className={`text-sm ${BADGE_ENTER}`}>
                           <TriangleAlert aria-hidden="true" />
@@ -146,8 +172,8 @@ function ProductTable({ products, renderActions }: ProductTableProps) {
                         </Badge>
                       )}
                       <Badge
-                        variant={isOutOfStock || isLow ? 'warning' : 'secondary'}
-                        className={isOutOfStock || isLow ? 'text-sm' : 'bg-muted text-sm'}
+                        variant={isLow ? 'warning' : 'secondary'}
+                        className={isLow ? 'text-sm' : 'bg-muted text-sm'}
                       >
                         <span className={CARD_ONLY}>Cantidad: </span>
                         {product.stock_quantity}

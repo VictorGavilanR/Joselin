@@ -1,6 +1,6 @@
-import { Plus } from 'lucide-react'
+import { Archive, Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { buttonVariants } from '@/components/ui/button'
 import DeactivateDialog from '../components/DeactivateDialog.tsx'
 import { PRODUCT_DEACTIVATION } from '../components/deactivation.ts'
@@ -11,13 +11,23 @@ import ProductFiltersBar from '../components/ProductFiltersBar.tsx'
 import ProductList from '../components/ProductList.tsx'
 import { useLayoutData } from '../hooks/useLayoutData.ts'
 import { useLoad } from '../hooks/useLoad.ts'
+import {
+  filtersFromParams,
+  filtersToSearch,
+  type ProductFilters,
+} from '../lib/productFilters.ts'
 import { FROM_LIST, paths } from '../lib/routes.ts'
 import { listFormOptions } from '../services/products.ts'
 import type { ProductWithNames } from '../types/product.ts'
 
 function ProductListPage() {
-  const { products, filters, setFilters } = useLayoutData()
+  const { products } = useLayoutData()
   const options = useLoad(listFormOptions)
+  // The address holds the search, filters and order, so they survive a reload
+  // and the way back from a form, and can be shared.
+  const [searchParams] = useSearchParams()
+  const filters = filtersFromParams(searchParams)
+  const navigate = useNavigate()
   // The product stays set while a dialog closes.
   const [target, setTarget] = useState<ProductWithNames | null>(null)
   const [asking, setAsking] = useState<'deactivate' | 'delete' | null>(null)
@@ -31,6 +41,12 @@ function ProductListPage() {
     state.status === 'ready'
       ? { ...state, data: state.data.filter((product) => !removedIds.includes(product.id)) }
       : state
+
+  function changeFilters(next: ProductFilters) {
+    // Replace: typing a search must not fill the history. Sync, so the search
+    // field shows each key at once and keeps its cursor.
+    navigate({ search: filtersToSearch(next) }, { replace: true, flushSync: true })
+  }
 
   function ask(action: 'deactivate' | 'delete', product: ProductWithNames) {
     isRowGone.current = false
@@ -57,17 +73,27 @@ function ProductListPage() {
   return (
     <>
       <PageHeader title="Lista de productos">
-        <Link to={paths.newProduct} state={FROM_LIST} className={buttonVariants({ size: 'lg' })}>
-          <Plus aria-hidden="true" />
-          Añadir producto
-        </Link>
+        {/* On phones the main action goes first, and both fill the width. */}
+        <div className="flex flex-col-reverse gap-2 sm:flex-row">
+          <Link
+            to={paths.inactiveProducts}
+            className={buttonVariants({ variant: 'outline', size: 'lg' })}
+          >
+            <Archive aria-hidden="true" />
+            Ver desactivados
+          </Link>
+          <Link to={paths.newProduct} state={FROM_LIST} className={buttonVariants({ size: 'lg' })}>
+            <Plus aria-hidden="true" />
+            Añadir producto
+          </Link>
+        </div>
       </PageHeader>
 
       <OfflineNotice />
 
       <ProductFiltersBar
         filters={filters}
-        onChange={setFilters}
+        onChange={changeFilters}
         options={options.state}
         onRetryOptions={options.retry}
       />
@@ -90,6 +116,7 @@ function ProductListPage() {
         onDeactivated={handleRemoved}
         // Shows what the server has.
         onUnconfirmed={products.refresh}
+        onNotFound={products.refresh}
         finalFocus={finalFocus}
       />
 
@@ -99,6 +126,7 @@ function ProductListPage() {
         onClose={() => setAsking(null)}
         onDeleted={handleRemoved}
         onUnconfirmed={products.refresh}
+        onNotFound={products.refresh}
         finalFocus={finalFocus}
       />
     </>

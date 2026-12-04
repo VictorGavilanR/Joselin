@@ -4,7 +4,7 @@ import { BADGE_ENTER } from '../lib/motion.ts'
 
 const badges = {
   expired: { text: 'Vencido', variant: 'destructive' },
-  soon: { text: 'Vence pronto', variant: 'warning' },
+  soon: { text: 'Por vencer', variant: 'warning' },
 } as const
 
 interface ExpiryInfoProps {
@@ -13,7 +13,7 @@ interface ExpiryInfoProps {
   prefixClassName?: string
 }
 
-/** Expiry date with its "Vence pronto" or "Vencido" label. */
+/** Expiry date with its "Por vencer" or "Vencido" label. */
 function ExpiryInfo({ date, prefixClassName }: ExpiryInfoProps) {
   const status = expiryStatus(date)
   const badge = status === 'ok' ? null : badges[status]

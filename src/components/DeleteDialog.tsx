@@ -12,7 +12,12 @@ import { Button } from '@/components/ui/button'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.ts'
 import { deleteProduct, type DeleteResult } from '../services/products.ts'
 import type { Product } from '../types/product.ts'
-import { OFFLINE_ERROR, showUnconfirmedError } from './saveFeedback.ts'
+import {
+  OFFLINE_ERROR,
+  PRODUCT_GONE_ERROR,
+  SESSION_ENDED_ERROR,
+  showUnconfirmedError,
+} from './saveFeedback.ts'
 import { Spinner } from './Spinner.tsx'
 
 const REJECTED_ERROR = 'No se pudo eliminar el producto. Inténtalo de nuevo.'
@@ -33,6 +38,8 @@ interface DeleteDialogProps {
   onDeleted: () => void
   /** The product may or may not have been deleted. */
   onUnconfirmed?: () => void
+  /** The product no longer exists, so the list it came from is out of date. */
+  onNotFound?: () => void
   finalFocus?: ComponentProps<typeof AlertDialogContent>['finalFocus']
 }
 
@@ -43,6 +50,7 @@ function DeleteDialog({
   onClose,
   onDeleted,
   onUnconfirmed,
+  onNotFound,
   finalFocus,
 }: DeleteDialogProps) {
   const isOnline = useOnlineStatus()
@@ -86,6 +94,11 @@ function DeleteDialog({
     onClose()
     if (result === 'in-use') {
       toast.error(inUseError(product))
+    } else if (result === 'not-found') {
+      toast.error(PRODUCT_GONE_ERROR)
+      onNotFound?.()
+    } else if (result === 'no-session') {
+      toast.error(SESSION_ENDED_ERROR)
     } else if (result === 'rejected') {
       toast.error(REJECTED_ERROR)
     } else {

@@ -11,7 +11,6 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle.ts'
 import type { LayoutData } from '../hooks/useLayoutData.ts'
 import { useLoad } from '../hooks/useLoad.ts'
 import type { FormHandle } from '../lib/leaveGuard.ts'
-import { NO_FILTERS, type ProductFilters } from '../lib/productFilters.ts'
 import { paths } from '../lib/routes.ts'
 import { supabase } from '../lib/supabase.ts'
 import { UserContext } from '../lib/userContext.ts'
@@ -37,11 +36,14 @@ function AppLayout() {
   const user = use(UserContext)!
   const avatarUrl = useAvatarUrl(user.avatarPath)
   const [isPhotoDialogOpen, setIsPhotoDialogOpen] = useState(false)
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   useDocumentTitle(pageTitle(useMatches()))
   const products = useLoad(listActiveProducts)
-  // Kept here, so the list keeps its search and filters while a form is open.
-  const [filters, setFilters] = useState<ProductFilters>(NO_FILTERS)
+  // The list keeps its filters in the address; remembered here for the forms.
+  const [productListSearch, setProductListSearch] = useState(
+    pathname === paths.products ? search : '',
+  )
+  if (pathname === paths.products && search !== productListSearch) setProductListSearch(search)
   const [customerQuery, setCustomerQuery] = useState('')
   const [isSigningOut, setIsSigningOut] = useState(false)
   const formRef = useRef<FormHandle>(null)
@@ -89,11 +91,9 @@ function AppLayout() {
     if (previous === pathname) return
     previousPath.current = pathname
 
-    // Leaving a form reloads, to show its changes.
-    if (isFormPath(previous)) {
-      if (isFormPath(pathname)) products.refresh()
-      else products.retry()
-    }
+    // Leaving a form reloads, to show its changes. The list stays on screen
+    // meanwhile, so the way back shows no skeleton.
+    if (isFormPath(previous)) products.refresh()
 
     mainRef.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
@@ -141,8 +141,7 @@ function AppLayout() {
 
   const context: LayoutData = {
     products,
-    filters,
-    setFilters,
+    productListSearch,
     customerQuery,
     setCustomerQuery,
     formRef,

@@ -1,4 +1,5 @@
-import { FilterX, Search } from 'lucide-react'
+import { Check, FilterX, Search } from 'lucide-react'
+import { useId } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -7,8 +8,10 @@ import type { LoadState } from '../hooks/useLoad.ts'
 import {
   hasFilters,
   NO_FILTERS,
+  SORT_OPTIONS,
   STATUS_OPTIONS,
   type ProductFilters,
+  type ProductSort,
   type StatusFilter,
 } from '../lib/productFilters.ts'
 import type { Brand, Category } from '../types/product.ts'
@@ -21,13 +24,22 @@ interface ProductFiltersBarProps {
   onRetryOptions: () => void
 }
 
-/** Name search and filters above the product list. They all combine. */
+/** Search, filters and order above the product list. The filters all combine. */
 function ProductFiltersBar({ filters, onChange, options, onRetryOptions }: ProductFiltersBarProps) {
+  const statusLabelId = useId()
   const set = (changes: Partial<ProductFilters>) => onChange({ ...filters, ...changes })
   const brands = options.status === 'ready' ? options.data.brands : []
   const categories = options.status === 'ready' ? options.data.categories : []
   // Brand and category wait for their options.
   const isLoadingOptions = options.status === 'loading'
+
+  function toggleStatus(status: StatusFilter) {
+    set({
+      status: filters.status.includes(status)
+        ? filters.status.filter((value) => value !== status)
+        : [...filters.status, status],
+    })
+  }
 
   return (
     <div role="search" aria-label="Buscar y filtrar productos" className="flex flex-col gap-3">
@@ -38,8 +50,8 @@ function ProductFiltersBar({ filters, onChange, options, onRetryOptions }: Produ
         />
         <Input
           type="search"
-          aria-label="Buscar producto por nombre"
-          placeholder="Buscar producto por nombre"
+          aria-label="Buscar por nombre, marca o categoría"
+          placeholder="Nombre, marca o categoría"
           value={filters.query}
           onChange={(event) => set({ query: event.target.value })}
           className="pl-11"
@@ -84,15 +96,14 @@ function ProductFiltersBar({ filters, onChange, options, onRetryOptions }: Produ
         </div>
 
         <div className="flex min-w-0 flex-col gap-1.5">
-          <Label htmlFor="filter-status">Estado</Label>
+          <Label htmlFor="filter-sort">Ordenar por</Label>
           <NativeSelect
-            id="filter-status"
+            id="filter-sort"
             className="w-full"
-            value={filters.status}
-            onChange={(event) => set({ status: event.target.value as StatusFilter | '' })}
+            value={filters.sort}
+            onChange={(event) => set({ sort: event.target.value as ProductSort })}
           >
-            <NativeSelectOption value="">Todos</NativeSelectOption>
-            {STATUS_OPTIONS.map((option) => (
+            {SORT_OPTIONS.map((option) => (
               <NativeSelectOption key={option.value} value={option.value}>
                 {option.label}
               </NativeSelectOption>
@@ -103,7 +114,8 @@ function ProductFiltersBar({ filters, onChange, options, onRetryOptions }: Produ
         <Button
           variant="outline"
           size="lg"
-          onClick={() => onChange(NO_FILTERS)}
+          // Keeps the order: it does not hide anything.
+          onClick={() => onChange({ ...NO_FILTERS, sort: filters.sort })}
           disabled={!hasFilters(filters)}
           aria-label="Limpiar búsqueda y filtros"
           className="px-4"
@@ -111,6 +123,29 @@ function ProductFiltersBar({ filters, onChange, options, onRetryOptions }: Produ
           <FilterX aria-hidden="true" />
           Limpiar
         </Button>
+      </div>
+
+      <div role="group" aria-labelledby={statusLabelId} className="flex flex-col gap-1.5">
+        <p id={statusLabelId} className="text-sm font-medium">
+          Estado <span className="font-normal text-muted-foreground">(puedes marcar varios)</span>
+        </p>
+        <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
+          {STATUS_OPTIONS.map((option) => {
+            const isPressed = filters.status.includes(option.value)
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={isPressed}
+                onClick={() => toggleStatus(option.value)}
+                className="flex min-h-11 grow items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors duration-150 ease-out outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-xs aria-pressed:ring-1 aria-pressed:ring-secondary dark:aria-pressed:bg-accent"
+              >
+                {isPressed && <Check aria-hidden="true" className="size-4" />}
+                {option.label}
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       {options.status === 'error' && (
