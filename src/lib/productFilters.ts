@@ -3,12 +3,13 @@ import { expiryDates, firstExpiry, isLowStock } from './productStatus.ts'
 import { matchesSearch } from './search.ts'
 
 // Values are the words used in the address (`?estado=vencido,stock-bajo`).
+// They are the states that need attention; the old `con-stock` has no control
+// any more, so it is ignored like any unknown value.
 export const STATUS_OPTIONS = [
-  { value: 'con-stock', label: 'Con stock' },
   { value: 'sin-stock', label: 'Sin stock' },
   { value: 'stock-bajo', label: 'Stock bajo' },
   { value: 'por-vencer', label: 'Por vencer' },
-  { value: 'vencido', label: 'Vencido' },
+  { value: 'vencido', label: 'Vencidos' },
 ] as const
 
 export type StatusFilter = (typeof STATUS_OPTIONS)[number]['value']
@@ -56,8 +57,6 @@ export function hasFilters(filters: ProductFilters) {
 
 function matchesStatus(product: ProductWithNames, status: StatusFilter) {
   switch (status) {
-    case 'con-stock':
-      return product.stock_quantity > 0
     case 'sin-stock':
       return product.stock_quantity === 0
     case 'stock-bajo':
@@ -68,6 +67,24 @@ function matchesStatus(product: ProductWithNames, status: StatusFilter) {
       return firstExpiry(product, 'expired') !== undefined
   }
 }
+
+/** How many products have each status; a product can count in several. */
+export function countByStatus(products: ProductWithNames[]) {
+  const counts = Object.fromEntries(STATUS_OPTIONS.map((option) => [option.value, 0])) as Record<
+    StatusFilter,
+    number
+  >
+  for (const product of products) {
+    for (const { value } of STATUS_OPTIONS) {
+      if (matchesStatus(product, value)) counts[value] += 1
+    }
+  }
+  return counts
+}
+
+/** Has any of the statuses: without stock, low stock, expiring or expired. */
+export const needsAttention = (product: ProductWithNames) =>
+  STATUS_OPTIONS.some((option) => matchesStatus(product, option.value))
 
 function matchesQuery(product: ProductWithNames, query: string) {
   return [product.name, product.brand.name, product.category?.name ?? ''].some((text) =>

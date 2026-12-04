@@ -1,8 +1,9 @@
-import { Archive, ChevronDown, PackagePlus, Pencil, SearchX, Trash2 } from 'lucide-react'
+import { Archive, ChevronDown, FilterX, PackagePlus, Pencil, SearchX, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyHeader, EmptyMedia } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
 import type { LoadState } from '../hooks/useLoad.ts'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.ts'
 import {
@@ -16,14 +17,28 @@ import type { ProductWithNames } from '../types/product.ts'
 import LoadError from './LoadError.tsx'
 import ProductTable from './ProductTable.tsx'
 import RowAction from './RowAction.tsx'
+import RowActionsMenu from './RowActionsMenu.tsx'
 import { LoadingStatus } from './Spinner.tsx'
 
 /** Rows shown at first, and added by each "Mostrar más". */
 const PAGE_SIZE = 50
 
-export function EmptyList({ icon: Icon, children }: { icon: typeof SearchX; children: string }) {
+export function EmptyList({
+  icon: Icon,
+  children,
+  className,
+}: {
+  icon: typeof SearchX
+  children: string
+  className?: string
+}) {
   return (
-    <Empty className="flex-none animate-in border border-secondary bg-card py-12 duration-300 ease-out fade-in-0">
+    <Empty
+      className={cn(
+        'flex-none animate-in border border-secondary bg-card py-12 duration-300 ease-out fade-in-0',
+        className,
+      )}
+    >
       <EmptyHeader>
         <EmptyMedia variant="icon" className="size-14 rounded-full text-primary">
           <Icon aria-hidden="true" />
@@ -48,11 +63,23 @@ interface ProductListProps {
   products: LoadState<ProductWithNames[]>
   filters: ProductFilters
   onRetry: () => void
+  /** Clears the search and the filters, keeping the order. */
+  onClearFilters: () => void
   onDeactivate: (product: ProductWithNames) => void
   onDelete: (product: ProductWithNames) => void
 }
 
-function ProductList({ products, filters, onRetry, onDeactivate, onDelete }: ProductListProps) {
+// Inside the list's card, which already draws the frame.
+const IN_CARD = 'rounded-none border-0 bg-transparent'
+
+function ProductList({
+  products,
+  filters,
+  onRetry,
+  onClearFilters,
+  onDeactivate,
+  onDelete,
+}: ProductListProps) {
   const isOnline = useOnlineStatus()
   // Back to the first page when the search, a filter or the order changes.
   const filtersKey = JSON.stringify(filters)
@@ -70,20 +97,30 @@ function ProductList({ products, filters, onRetry, onDeactivate, onDelete }: Pro
 
   if (products.status === 'loading') {
     return (
-      <LoadingStatus label="Cargando productos…">
-        {[0, 1, 2, 3].map((row) => (
-          <Skeleton key={row} className="h-24 rounded-xl" />
-        ))}
-      </LoadingStatus>
+      <div className="p-4">
+        <LoadingStatus label="Cargando productos…">
+          {[0, 1, 2, 3].map((row) => (
+            <Skeleton key={row} className="h-20 rounded-lg" />
+          ))}
+        </LoadingStatus>
+      </div>
     )
   }
 
   if (products.status === 'error') {
-    return <LoadError message="No se pudieron cargar los productos." onRetry={onRetry} />
+    return (
+      <div className="p-4">
+        <LoadError message="No se pudieron cargar los productos." onRetry={onRetry} />
+      </div>
+    )
   }
 
   if (products.data.length === 0) {
-    return <EmptyList icon={PackagePlus}>Todavía no hay productos. Agrega el primero.</EmptyList>
+    return (
+      <EmptyList icon={PackagePlus} className={IN_CARD}>
+        Todavía no hay productos. Agrega el primero.
+      </EmptyList>
+    )
   }
 
   const total = products.data.length
@@ -99,16 +136,28 @@ function ProductList({ products, filters, onRetry, onDeactivate, onDelete }: Pro
     setPage({ filtersKey, limit: page.limit + PAGE_SIZE })
   }
 
+  const isFiltered = hasFilters(filters)
+
   return (
-    <div ref={listRef} className="flex flex-col gap-3">
-      {/* Always rendered, so screen readers hear each change of the count. */}
-      <p aria-live="polite" className="text-sm text-muted-foreground">
-        {hasFilters(filters) ? `${matches.length} de ${productCount(total)}` : productCount(total)}
-      </p>
+    <div ref={listRef}>
+      <div className="flex min-h-14 items-center justify-between gap-2 border-b px-4 py-1.5">
+        {/* Always rendered, so screen readers hear each change of the count. */}
+        <p aria-live="polite" className="font-semibold">
+          {isFiltered ? `${matches.length} de ${productCount(total)}` : productCount(total)}
+        </p>
+        {isFiltered && (
+          <Button variant="ghost" onClick={onClearFilters} className="-mr-2 gap-1.5 px-2 text-primary">
+            <FilterX aria-hidden="true" />
+            Quitar filtros
+          </Button>
+        )}
+      </div>
 
       {matches.length === 0 ? (
         <div role="status">
-          <EmptyList icon={SearchX}>{noMatchesText(filters)}</EmptyList>
+          <EmptyList icon={SearchX} className={IN_CARD}>
+            {noMatchesText(filters)}
+          </EmptyList>
         </div>
       ) : (
         <ProductTable
@@ -121,21 +170,27 @@ function ProductList({ products, filters, onRetry, onDeactivate, onDelete }: Pro
                 icon={Pencil}
                 to={paths.product(product.id)}
                 linkState={FROM_LIST}
+                alwaysShowLabel
+                className="flex-1 @4xl:flex-none"
               />
-              <RowAction
-                label="Desactivar"
-                ariaLabel={`Desactivar ${product.name}`}
-                icon={Archive}
-                disabled={!isOnline}
-                onClick={() => onDeactivate(product)}
-              />
-              <RowAction
-                label="Eliminar"
-                ariaLabel={`Eliminar ${product.name}`}
-                icon={Trash2}
-                isDestructive
-                disabled={!isOnline}
-                onClick={() => onDelete(product)}
+              <RowActionsMenu
+                itemName={product.name}
+                isOffline={!isOnline}
+                actions={[
+                  {
+                    label: 'Desactivar',
+                    icon: Archive,
+                    disabled: !isOnline,
+                    onSelect: () => onDeactivate(product),
+                  },
+                  {
+                    label: 'Eliminar',
+                    icon: Trash2,
+                    isDestructive: true,
+                    disabled: !isOnline,
+                    onSelect: () => onDelete(product),
+                  },
+                ]}
               />
             </>
           )}
@@ -143,10 +198,12 @@ function ProductList({ products, filters, onRetry, onDeactivate, onDelete }: Pro
       )}
 
       {remaining > 0 && (
-        <Button variant="outline" size="lg" onClick={showMore} className="self-center">
-          <ChevronDown aria-hidden="true" />
-          Mostrar más (quedan {remaining})
-        </Button>
+        <div className="flex justify-center border-t p-4">
+          <Button variant="outline" size="lg" onClick={showMore}>
+            <ChevronDown aria-hidden="true" />
+            Mostrar más (quedan {remaining})
+          </Button>
+        </div>
       )}
     </div>
   )

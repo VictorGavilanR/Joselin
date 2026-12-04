@@ -9,6 +9,7 @@ import PageHeader from '../components/PageHeader.tsx'
 import { EmptyList } from '../components/ProductList.tsx'
 import ProductTable from '../components/ProductTable.tsx'
 import RowAction from '../components/RowAction.tsx'
+import RowActionsMenu from '../components/RowActionsMenu.tsx'
 import {
   OFFLINE_ERROR,
   PRODUCT_GONE_ERROR,
@@ -122,34 +123,46 @@ function DeactivatedProductsPage() {
         )}
 
         {products.length > 0 && (
-          <ProductTable
-            products={products}
-            renderActions={(product) => (
-              <>
-                <RowAction
-                  label={savingId === product.id ? 'Reactivando…' : 'Reactivar'}
-                  ariaLabel={`Reactivar ${product.name}`}
-                  icon={ArchiveRestore}
-                  isBusy={savingId === product.id}
-                  onClick={() => reactivate(product)}
-                  // One at a time.
-                  disabled={savingId !== null}
-                />
-                <RowAction
-                  label="Eliminar"
-                  ariaLabel={`Eliminar ${product.name}`}
-                  icon={Trash2}
-                  isDestructive
-                  disabled={savingId !== null || !isOnline}
-                  onClick={() => {
-                    isRowGone.current = false
-                    setDeleteTarget(product)
-                    setIsAskingDelete(true)
-                  }}
-                />
-              </>
-            )}
-          />
+          <section
+            aria-label="Productos desactivados"
+            className="overflow-hidden rounded-xl border bg-card shadow-xs"
+          >
+            <ProductTable
+              products={products}
+              renderActions={(product) => (
+                <>
+                  <RowAction
+                    label={savingId === product.id ? 'Reactivando…' : 'Reactivar'}
+                    ariaLabel={`Reactivar ${product.name}`}
+                    icon={ArchiveRestore}
+                    isBusy={savingId === product.id}
+                    onClick={() => reactivate(product)}
+                    // One at a time.
+                    disabled={savingId !== null}
+                    alwaysShowLabel
+                    className="flex-1 @4xl:flex-none"
+                  />
+                  <RowActionsMenu
+                    itemName={product.name}
+                    isOffline={!isOnline}
+                    actions={[
+                      {
+                        label: 'Eliminar',
+                        icon: Trash2,
+                        isDestructive: true,
+                        disabled: savingId !== null || !isOnline,
+                        onSelect: () => {
+                          isRowGone.current = false
+                          setDeleteTarget(product)
+                          setIsAskingDelete(true)
+                        },
+                      },
+                    ]}
+                  />
+                </>
+              )}
+            />
+          </section>
         )}
       </div>
 
