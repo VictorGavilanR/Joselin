@@ -156,7 +156,7 @@ con `ON DELETE RESTRICT`.
 -   Cada foto se guarda en `<id del usuario>/avatar-<fecha>.jpg`, con un
     nombre nuevo en cada cambio; la anterior se borra.
 -   La ruta de la foto actual se guarda en los metadatos del usuario
-    (`avatar_path`). Sin foto, se muestra el emblema del logo.
+    (`avatar_path`). Sin foto, se muestra la "J" del logo.
 -   La app recorta y reduce la foto a 512x512 antes de subirla, y la
     muestra con enlaces firmados que vencen.
 -   Las políticas solo permiten a un usuario autenticado leer, subir,

@@ -1,31 +1,30 @@
 import { cn } from '@/lib/utils'
-import emblem from '../assets/emblem.webp'
-import logo from '../assets/logo.webp'
 
-// Generated from `src/logo.png`, which is not part of the bundle.
+// The brand is text until a new logo is made; the icons in `public/` draw the
+// same "J" (see the joselin-logo-assets skill).
 const variants = {
-  /** Emblem and name. */
-  full: { src: logo, width: 640, height: 507, backing: 'dark:rounded-2xl dark:p-3' },
-  /** Emblem alone, where the name would be too small to read. */
-  emblem: { src: emblem, width: 138, height: 144, backing: 'dark:rounded-xl dark:p-1' },
+  /** The name. */
+  full: 'font-heading font-semibold leading-none text-primary',
+  /** Monogram, where the name would be too small to read. */
+  emblem:
+    'inline-flex shrink-0 items-center justify-center rounded-xl bg-primary font-heading font-semibold leading-none text-primary-foreground',
 }
 
 interface LogoProps {
   variant?: keyof typeof variants
-  /** Sets the size: give it a width or a height. */
+  /** Sets the size: a text size, plus `size-*` for the emblem. */
   className: string
 }
 
 function Logo({ variant = 'full', className }: LogoProps) {
-  const { backing, ...image } = variants[variant]
-  // On dark, the plum strokes need the light backing to be seen.
-  return (
-    <img
-      {...image}
-      alt="Joselin"
-      className={cn('object-contain dark:bg-brand-surface', backing, className)}
-    />
-  )
+  if (variant === 'emblem') {
+    return (
+      <span role="img" aria-label="Joselin" className={cn(variants.emblem, className)}>
+        <span aria-hidden>J</span>
+      </span>
+    )
+  }
+  return <span className={cn(variants.full, className)}>Joselin</span>
 }
 
 export default Logo

@@ -3,8 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#6d3b63" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1a1519" media="(prefers-color-scheme: dark)" />
+    <!-- Filled from --palette-background in src/index.css by vite.config.ts. -->
+    <meta name="theme-color" content="%THEME_COLOR_LIGHT%" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="%THEME_COLOR_DARK%" media="(prefers-color-scheme: dark)" />
     <!-- Applies the saved theme before the first paint; keep in step with src/lib/theme.ts. -->
     <script>
       (function () {

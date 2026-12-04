@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
-import emblem from '../assets/emblem.webp'
 
 interface AvatarProps {
-  /** Link to the profile photo; `null` shows the logo's emblem. */
+  /** Link to the profile photo; `null` shows the logo's "J". */
   url: string | null
   /** Empty when the name is next to it. */
   alt?: string
@@ -11,7 +10,7 @@ interface AvatarProps {
   className: string
 }
 
-/** Round profile photo, or the emblem when there is none or it fails to load. */
+/** Round profile photo, or the logo's "J" when there is none or it fails to load. */
 function Avatar({ url, alt = '', className }: AvatarProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const showsPhoto = url !== null && url !== failedUrl
@@ -19,7 +18,8 @@ function Avatar({ url, alt = '', className }: AvatarProps) {
   return (
     <span
       className={cn(
-        'flex shrink-0 items-center justify-center overflow-hidden rounded-full border bg-brand-surface',
+        // A size container, so the "J" scales with the avatar's `size-*`.
+        '@container flex shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted',
         className,
       )}
     >
@@ -31,13 +31,14 @@ function Avatar({ url, alt = '', className }: AvatarProps) {
           className="size-full object-cover"
         />
       ) : (
-        <img
-          src={emblem}
-          width={138}
-          height={144}
-          alt={alt}
-          className="h-3/5 w-auto object-contain"
-        />
+        <span
+          role={alt ? 'img' : undefined}
+          aria-label={alt || undefined}
+          aria-hidden={alt ? undefined : true}
+          className="font-heading text-[55cqi] leading-none font-semibold text-primary"
+        >
+          J
+        </span>
       )}
     </span>
   )

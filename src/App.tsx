@@ -13,7 +13,7 @@ function App() {
   if (session === undefined) {
     return (
       <main className="flex min-h-svh flex-col items-center justify-center gap-3 p-4">
-        <Logo variant="emblem" className="h-20 w-auto" />
+        <Logo variant="emblem" className="size-20 text-4xl" />
         <p role="status" className="flex items-center gap-2 text-muted-foreground">
           <Spinner className="size-5 text-primary" />
           Cargando…

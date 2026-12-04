@@ -101,10 +101,10 @@ function LoginPage() {
         className="pointer-events-none absolute -top-44 left-1/2 h-[32rem] w-[40rem] -translate-x-1/2 rounded-[50%] bg-muted lg:hidden"
       />
 
-      <div className="relative flex flex-col items-center px-6 pt-12 lg:flex-1 lg:justify-center lg:gap-9 lg:bg-muted lg:p-16">
+      <div className="relative flex flex-col items-center px-6 pt-12 lg:flex-1 lg:justify-center lg:gap-9 lg:bg-silver lg:p-16">
         <div className="flex flex-col items-center gap-5">
           <h1>
-            <Logo className="h-auto w-48 lg:w-64" />
+            <Logo className="text-5xl lg:text-6xl" />
           </h1>
           <p className="hidden max-w-90 text-center font-heading text-[1.375rem] leading-snug text-primary italic lg:block">
             Tu inventario y tu negocio, en orden y a mano.
@@ -113,8 +113,8 @@ function LoginPage() {
 
         <ul className="hidden w-full max-w-100 flex-col gap-3 lg:flex">
           {FEATURES.map(({ icon: Icon, title, description }) => (
-            <li key={title} className="flex items-start gap-3.5 rounded-2xl border bg-card p-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-primary">
+            <li key={title} className="flex items-start gap-3.5 rounded-2xl border bg-card sheen-border p-4">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
                 <Icon className="size-5" aria-hidden="true" />
               </span>
               <span className="flex flex-col gap-0.5">
@@ -138,7 +138,7 @@ function LoginPage() {
           <form
             onSubmit={(event) => handleSubmit(signIn)(event)}
             noValidate
-            className="flex flex-col gap-5 rounded-3xl border bg-card p-6 shadow-[0_12px_32px_-12px_rgb(109_59_99/0.18)] dark:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.6)] lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+            className="flex flex-col gap-5 rounded-3xl border bg-card p-6 sheen-border shadow-raised lg:rounded-none lg:border-0 lg:bg-transparent lg:bg-none lg:p-0 lg:shadow-none"
           >
             <Field id="email" label="Correo" error={errors.email?.message}>
               <Input
