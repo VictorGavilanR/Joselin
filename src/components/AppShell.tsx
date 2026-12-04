@@ -12,6 +12,7 @@ import {
   Plus,
   Receipt,
   ShoppingBag,
+  Tags,
   UserPlus,
   Users,
   UserX,
@@ -146,6 +147,7 @@ function useNavItems() {
           current: editingCurrent(paths.products, paths.product(":id"), [
             paths.newProduct,
             paths.inactiveProducts,
+            paths.categories,
           ]),
         },
         {
@@ -159,6 +161,12 @@ function useNavItems() {
           label: "Productos desactivados",
           Icon: Archive,
           current: current(paths.inactiveProducts),
+        },
+        {
+          to: paths.categories,
+          label: 'Categorías',
+          Icon: Tags,
+          current: current(paths.categories),
         },
       ],
     },

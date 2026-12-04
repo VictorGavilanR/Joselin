@@ -4,6 +4,7 @@ import AppLayout from './pages/AppLayout.tsx'
 import { EditCustomerPage, NewCustomerPage } from './pages/CustomerEditorPages.tsx'
 import CustomerListPage from './pages/CustomerListPage.tsx'
 import DeactivatedCustomersPage from './pages/DeactivatedCustomersPage.tsx'
+import CategoriesPage from './pages/CategoriesPage.tsx'
 import DeactivatedProductsPage from './pages/DeactivatedProductsPage.tsx'
 import HomePage from './pages/HomePage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
@@ -32,6 +33,11 @@ export const router = createBrowserRouter([
         path: paths.inactiveProducts,
         Component: DeactivatedProductsPage,
         handle: { title: 'Productos desactivados' },
+      },
+      {
+        path: paths.categories,
+        Component: CategoriesPage,
+        handle: { title: 'Categorías' },
       },
       {
         path: paths.product(':id'),

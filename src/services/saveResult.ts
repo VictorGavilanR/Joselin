@@ -36,6 +36,33 @@ export function toRecordError({
   return undefined
 }
 
+/**
+ * Rejections with their own message:
+ * `duplicate`: the name is already taken (unique_violation, or
+ * `duplicate_product` from `create_product_with_stock`).
+ * `missing-option`: a referenced brand or category no longer exists
+ * (foreign_key_violation).
+ */
+export type DetailedSaveResult = SaveResult | RecordError | 'duplicate' | 'missing-option'
+
+const DUPLICATE_CODE = '23505'
+const FOREIGN_KEY_CODE = '23503'
+
+/** Like `toSaveResult`, telling known rejections apart. */
+export function toDetailedSaveResult(response: {
+  error: { code?: string } | null
+  status: number
+}): DetailedSaveResult {
+  const result = toSaveResult(response)
+  if (result !== 'rejected') return result
+
+  const known = toRecordError(response)
+  if (known) return known
+  if (response.error?.code === DUPLICATE_CODE) return 'duplicate'
+  if (response.error?.code === FOREIGN_KEY_CODE) return 'missing-option'
+  return 'rejected'
+}
+
 export function toSaveResult({
   error,
   status,

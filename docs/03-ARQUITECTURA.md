@@ -138,13 +138,13 @@ Validar si esta distinción es suficiente para el proceso real.
     unidades, para calcular ganancias.
 -   `created_at`, `updated_at`.
 
-### Tabla `customers` (clientas)
+### Tabla `customers` (clientes)
 
 -   `id`: identificador.
 -   `name`: nombre (obligatorio, hasta 120 caracteres).
 -   `phone`, `address`, `note`: opcionales (hasta 30, 200 y 500
     caracteres).
--   `is_active`: las clientas se desactivan, nunca se borran.
+-   `is_active`: los clientes se desactivan, nunca se borran.
 -   `created_at`, `updated_at`.
 
 Las ventas y abonos que se agreguen después referenciarán `customers`

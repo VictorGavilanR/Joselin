@@ -3,6 +3,7 @@ export const paths = {
   products: '/inventario',
   newProduct: '/inventario/nuevo',
   inactiveProducts: '/inventario/desactivados',
+  categories: '/inventario/categorias',
   product: (id: string) => `/inventario/${id}`,
   customers: '/clientes',
   newCustomer: '/clientes/nuevo',
