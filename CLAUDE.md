@@ -22,7 +22,7 @@ The docs are written in Spanish and are drafts pending validation:
 
 ## Product
 
-Joselin (working name) is a mobile-first, installable PWA for a small business selling beauty products (mainly Ésika and Avon). The business is mixed in two ways, and the design must support both: products are either kept in stock or bought on order, and sales are either paid immediately or paid later or in installments. The interface must use simple language.
+Joselin (working name) is a mobile-first, installable PWA for a small business selling catalog products (mainly Ésika and Avon): creams, deodorants, talcs, perfumes, shampoo, hair toners and other personal care items. The business is mixed in two ways, and the design must support both: products are either kept in stock or bought on order, and sales are either paid immediately or paid later or in installments. The interface must use simple language.
 
 ## Delivery stages
 

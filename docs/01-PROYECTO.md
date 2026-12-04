@@ -8,8 +8,9 @@
 ## 1. ¿Qué es Joselin?
 
 Joselin será una aplicación web sencilla para ayudar a administrar un
-pequeño negocio de venta de productos de belleza, principalmente Ésika y
-Avon.
+pequeño negocio de venta de productos por catálogo, principalmente Ésika
+y Avon: cremas, desodorantes, talcos, perfumes, shampoo, matizadores y
+otros productos de cuidado personal.
 
 La aplicación estará pensada para utilizarse desde el celular y también
 desde un computador. Se desarrollará como una PWA, por lo que podrá
