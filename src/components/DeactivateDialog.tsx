@@ -9,9 +9,10 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import type { SaveResult } from '../services/saveResult.ts'
+import { useOnlineStatus } from '../hooks/useOnlineStatus.ts'
+import type { ProductError, SaveResult } from '../services/saveResult.ts'
 import type { DeactivationSubject } from './deactivation.ts'
-import { OFFLINE_ERROR, showUnconfirmedError } from './saveFeedback.ts'
+import { OFFLINE_ERROR, SESSION_ENDED_ERROR, showUnconfirmedError } from './saveFeedback.ts'
 import { Spinner } from './Spinner.tsx'
 
 interface DeactivateDialogProps {
@@ -27,6 +28,8 @@ interface DeactivateDialogProps {
   onDeactivated: () => void
   /** The record may or may not have been deactivated. */
   onUnconfirmed?: () => void
+  /** The record no longer exists, so the list it came from is out of date. */
+  onNotFound?: () => void
   finalFocus?: ComponentProps<typeof AlertDialogContent>['finalFocus']
 }
 
@@ -39,8 +42,10 @@ function DeactivateDialog({
   onSavingChange,
   onDeactivated,
   onUnconfirmed,
+  onNotFound,
   finalFocus,
 }: DeactivateDialogProps) {
+  const isOnline = useOnlineStatus()
   const [isSaving, setIsSaving] = useState(false)
   // Blocks a second click that arrives before the disabled state is rendered.
   const isLocked = useRef(false)
@@ -60,7 +65,7 @@ function DeactivateDialog({
     setIsSaving(true)
     onSavingChange?.(true)
 
-    let result: SaveResult
+    let result: SaveResult | ProductError
     try {
       result = await subject.setActive(item.id, false)
     } catch {
@@ -81,7 +86,12 @@ function DeactivateDialog({
     }
 
     onClose()
-    if (result === 'rejected') {
+    if (result === 'not-found') {
+      toast.error(subject.notFound)
+      onNotFound?.()
+    } else if (result === 'no-session') {
+      toast.error(SESSION_ENDED_ERROR)
+    } else if (result === 'rejected') {
       toast.error(subject.rejected)
     } else {
       showUnconfirmedError(toastId, subject.unconfirmed)
@@ -105,9 +115,14 @@ function DeactivateDialog({
           <AlertDialogDescription className="text-base break-words">
             {subject.dialogDescription(item?.name ?? '')}
           </AlertDialogDescription>
+          {!isOnline && (
+            <p role="status" className="text-sm font-medium text-destructive">
+              {subject.offline}
+            </p>
+          )}
         </AlertDialogHeader>
         <AlertDialogFooter className="flex-col sm:flex-row-reverse sm:justify-start">
-          <Button onClick={deactivate} disabled={isSaving} focusableWhenDisabled>
+          <Button onClick={deactivate} disabled={isSaving || !isOnline} focusableWhenDisabled>
             {isSaving && <Spinner />}
             {isSaving ? 'Desactivando…' : 'Desactivar'}
           </Button>

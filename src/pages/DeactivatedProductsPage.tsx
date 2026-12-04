@@ -9,13 +9,22 @@ import PageHeader from '../components/PageHeader.tsx'
 import { EmptyList } from '../components/ProductList.tsx'
 import ProductTable from '../components/ProductTable.tsx'
 import RowAction from '../components/RowAction.tsx'
-import { OFFLINE_ERROR, showUnconfirmedError } from '../components/saveFeedback.ts'
+import RowActionsMenu from '../components/RowActionsMenu.tsx'
+import {
+  OFFLINE_ERROR,
+  PRODUCT_GONE_ERROR,
+  SESSION_ENDED_ERROR,
+  showUnconfirmedError,
+} from '../components/saveFeedback.ts'
 import { LoadingStatus } from '../components/Spinner.tsx'
 import { useLayoutData } from '../hooks/useLayoutData.ts'
 import { useLoad } from '../hooks/useLoad.ts'
 import { useOnlineStatus } from '../hooks/useOnlineStatus.ts'
-import { listInactiveProducts, setProductActive } from '../services/products.ts'
-import type { SaveResult } from '../services/saveResult.ts'
+import {
+  listInactiveProducts,
+  setProductActive,
+  type ProductWriteResult,
+} from '../services/products.ts'
 import type { ProductWithNames } from '../types/product.ts'
 
 const REJECTED_ERROR = 'No se pudo reactivar el producto. Inténtalo de nuevo.'
@@ -48,7 +57,7 @@ function DeactivatedProductsPage() {
     isLocked.current = true
     setSavingId(id)
 
-    let result: SaveResult
+    let result: ProductWriteResult
     try {
       result = await setProductActive(id, true)
     } catch {
@@ -63,6 +72,11 @@ function DeactivatedProductsPage() {
       setRemovedIds((ids) => [...ids, id])
       // The row and its button are gone; keep the focus on the list.
       contentRef.current?.focus({ preventScroll: true })
+    } else if (result === 'not-found') {
+      toast.error(PRODUCT_GONE_ERROR)
+      refresh()
+    } else if (result === 'no-session') {
+      toast.error(SESSION_ENDED_ERROR)
     } else if (result === 'rejected') {
       toast.error(REJECTED_ERROR)
     } else {
@@ -71,7 +85,7 @@ function DeactivatedProductsPage() {
       refresh()
     }
 
-    if (result !== 'rejected') activeProducts.refresh()
+    if (result === 'saved' || result === 'unconfirmed') activeProducts.refresh()
 
     isLocked.current = false
     setSavingId(null)
@@ -109,34 +123,46 @@ function DeactivatedProductsPage() {
         )}
 
         {products.length > 0 && (
-          <ProductTable
-            products={products}
-            renderActions={(product) => (
-              <>
-                <RowAction
-                  label={savingId === product.id ? 'Reactivando…' : 'Reactivar'}
-                  ariaLabel={`Reactivar ${product.name}`}
-                  icon={ArchiveRestore}
-                  isBusy={savingId === product.id}
-                  onClick={() => reactivate(product)}
-                  // One at a time.
-                  disabled={savingId !== null}
-                />
-                <RowAction
-                  label="Eliminar"
-                  ariaLabel={`Eliminar ${product.name}`}
-                  icon={Trash2}
-                  isDestructive
-                  disabled={savingId !== null || !isOnline}
-                  onClick={() => {
-                    isRowGone.current = false
-                    setDeleteTarget(product)
-                    setIsAskingDelete(true)
-                  }}
-                />
-              </>
-            )}
-          />
+          <section
+            aria-label="Productos desactivados"
+            className="overflow-hidden rounded-xl border bg-card shadow-xs"
+          >
+            <ProductTable
+              products={products}
+              renderActions={(product) => (
+                <>
+                  <RowAction
+                    label={savingId === product.id ? 'Reactivando…' : 'Reactivar'}
+                    ariaLabel={`Reactivar ${product.name}`}
+                    icon={ArchiveRestore}
+                    isBusy={savingId === product.id}
+                    onClick={() => reactivate(product)}
+                    // One at a time.
+                    disabled={savingId !== null}
+                    alwaysShowLabel
+                    className="flex-1 @4xl:flex-none"
+                  />
+                  <RowActionsMenu
+                    itemName={product.name}
+                    isOffline={!isOnline}
+                    actions={[
+                      {
+                        label: 'Eliminar',
+                        icon: Trash2,
+                        isDestructive: true,
+                        disabled: savingId !== null || !isOnline,
+                        onSelect: () => {
+                          isRowGone.current = false
+                          setDeleteTarget(product)
+                          setIsAskingDelete(true)
+                        },
+                      },
+                    ]}
+                  />
+                </>
+              )}
+            />
+          </section>
         )}
       </div>
 
@@ -151,6 +177,7 @@ function DeactivatedProductsPage() {
         }}
         // Shows what the server has.
         onUnconfirmed={refresh}
+        onNotFound={refresh}
         // After deleting, the row and its button are gone; keep the focus on the list.
         finalFocus={() => {
           if (!isRowGone.current) return true

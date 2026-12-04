@@ -55,6 +55,9 @@ function DeactivateSection({
         onClose={() => setIsAsking(false)}
         onSavingChange={onSavingChange}
         onDeactivated={onDeactivated}
+        // Gone either way: the page closes as after deactivating, and the list
+        // it returns to is reloaded.
+        onNotFound={onDeactivated}
       />
     </section>
   )

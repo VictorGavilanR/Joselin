@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import { cloneElement } from 'react'
 import { Link } from 'react-router'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -19,6 +20,9 @@ interface RowActionProps {
   /** Shows a spinner instead of the icon. */
   isBusy?: boolean
   isDestructive?: boolean
+  /** Shows the text in the table too, for the main action of a row. */
+  alwaysShowLabel?: boolean
+  className?: string
 }
 
 /**
@@ -35,45 +39,47 @@ function RowAction({
   disabled = false,
   isBusy = false,
   isDestructive = false,
+  alwaysShowLabel = false,
+  className: extraClassName,
 }: RowActionProps) {
   const className = cn(
-    'gap-1.5 px-1.5 @4xl:w-11 @4xl:px-0',
+    alwaysShowLabel ? 'gap-1.5 px-3' : 'gap-1.5 px-1.5 @4xl:w-11 @4xl:px-0',
     isDestructive
       ? 'text-destructive hover:bg-destructive/10 hover:text-destructive'
       : 'text-primary hover:text-primary',
+    extraClassName,
   )
   const content = (
     <>
       {isBusy ? <Spinner /> : <Icon aria-hidden="true" />}
-      <span className="@4xl:sr-only">{label}</span>
+      <span className={alwaysShowLabel ? undefined : '@4xl:sr-only'}>{label}</span>
     </>
   )
 
+  const action = to ? (
+    <Link
+      to={to}
+      state={linkState}
+      aria-label={ariaLabel}
+      className={cn(buttonVariants({ variant: 'ghost' }), className)}
+    />
+  ) : (
+    <Button
+      variant="ghost"
+      aria-label={ariaLabel}
+      onClick={onClick}
+      disabled={disabled}
+      focusableWhenDisabled
+      className={className}
+    />
+  )
+
+  // A visible text needs no tooltip.
+  if (alwaysShowLabel) return cloneElement(action, undefined, content)
+
   return (
     <Tooltip>
-      <TooltipTrigger
-        render={
-          to ? (
-            <Link
-              to={to}
-              state={linkState}
-              aria-label={ariaLabel}
-              className={cn(buttonVariants({ variant: 'ghost' }), className)}
-            />
-          ) : (
-            <Button
-              variant="ghost"
-              aria-label={ariaLabel}
-              onClick={onClick}
-              disabled={disabled}
-              focusableWhenDisabled
-              className={className}
-            />
-          )
-        }
-      >
-        {content}
-      </TooltipTrigger>
+      <TooltipTrigger render={action}>{content}</TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   )

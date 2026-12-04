@@ -13,12 +13,23 @@ const THEME_OPTIONS: { value: ThemeChoice; label: string; Icon: typeof Sun }[] =
   { value: 'system', label: 'Automático', Icon: Monitor },
 ]
 
+/** Where the menu sits: its trigger and the side its panel opens to. */
+const PLACEMENTS = {
+  /** The top bar: the photo, panel below. */
+  topBar: { side: 'bottom', align: 'end' },
+  /** The foot of the wide sidebar: a "Mi cuenta" card, panel above. */
+  sidebar: { side: 'top', align: 'start' },
+  /** The foot of the icon rail: the photo, panel to the right. */
+  rail: { side: 'right', align: 'end' },
+} as const
+
 interface ProfileMenuProps {
   email: string | undefined
   avatarUrl: string | null
   isSigningOut: boolean
   onSignOut: () => void
   onChangePhoto: () => void
+  placement?: keyof typeof PLACEMENTS
 }
 
 function ProfileMenu({
@@ -27,35 +38,55 @@ function ProfileMenu({
   isSigningOut,
   onSignOut,
   onChangePhoto,
+  placement = 'topBar',
 }: ProfileMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
-  // The photo dialog waits for the panel to close, so that it keeps the focus.
-  const isPhotoPending = useRef(false)
+  // The dialogs it opens wait for the panel to close, so that they keep the
+  // focus.
+  const pendingAction = useRef<(() => void) | null>(null)
   const theme = useTheme()
   const themeLabelId = useId()
+  const { side, align } = PLACEMENTS[placement]
+
+  function closeThen(action: () => void) {
+    pendingAction.current = action
+    setIsOpen(false)
+  }
 
   return (
     <Popover
       open={isOpen}
       onOpenChange={(nextOpen) => {
-        if (nextOpen) isPhotoPending.current = false
+        if (nextOpen) pendingAction.current = null
         setIsOpen(nextOpen)
       }}
       onOpenChangeComplete={(open) => {
-        if (open || !isPhotoPending.current) return
-        isPhotoPending.current = false
-        onChangePhoto()
+        const action = pendingAction.current
+        if (open || !action) return
+        pendingAction.current = null
+        action()
       }}
     >
-      <PopoverTrigger
-        aria-label="Perfil"
-        render={<Button variant="ghost" size="icon" className="text-primary" />}
-      >
-        <Avatar url={avatarUrl} className="size-9" />
-      </PopoverTrigger>
+      {placement === 'sidebar' ? (
+        <PopoverTrigger className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted">
+          <Avatar url={avatarUrl} className="size-10" />
+          <span className="flex min-w-0 flex-col">
+            <span className="font-semibold">Mi cuenta</span>
+            <span className="text-sm text-muted-foreground">Foto y tema</span>
+          </span>
+        </PopoverTrigger>
+      ) : (
+        <PopoverTrigger
+          aria-label="Perfil"
+          render={<Button variant="ghost" size="icon" className="text-primary" />}
+        >
+          <Avatar url={avatarUrl} className="size-9" />
+        </PopoverTrigger>
+      )}
 
       <PopoverContent
-        align="end"
+        side={side}
+        align={align}
         sideOffset={8}
         aria-label="Perfil"
         className="w-72 max-w-[calc(100vw-1.5rem)] gap-3 p-4"
@@ -64,12 +95,7 @@ function ProfileMenu({
           <Avatar url={avatarUrl} className="size-14" />
           <p className="min-w-0 break-all font-medium">{email}</p>
         </div>
-        <Button
-          onClick={() => {
-            isPhotoPending.current = true
-            setIsOpen(false)
-          }}
-        >
+        <Button onClick={() => closeThen(onChangePhoto)}>
           <Camera aria-hidden="true" />
           Cambiar foto de perfil
         </Button>
@@ -95,10 +121,7 @@ function ProfileMenu({
         <Button
           variant="outline"
           disabled={isSigningOut}
-          onClick={() => {
-            setIsOpen(false)
-            onSignOut()
-          }}
+          onClick={() => closeThen(onSignOut)}
         >
           {isSigningOut ? <Spinner /> : <LogOut aria-hidden="true" />}
           {isSigningOut ? 'Cerrando sesión…' : 'Cerrar sesión'}

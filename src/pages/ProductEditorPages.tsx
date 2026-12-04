@@ -1,28 +1,30 @@
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { Skeleton } from '@/components/ui/skeleton'
 import { LoadingStatus } from '../components/Spinner.tsx'
 import LoadError from '../components/LoadError.tsx'
 import NotFoundState from '../components/NotFoundState.tsx'
 import { useCloseForm } from '../hooks/useCloseForm.ts'
 import { useLayoutData } from '../hooks/useLayoutData.ts'
-import { NO_FILTERS } from '../lib/productFilters.ts'
 import { paths } from '../lib/routes.ts'
 import type { ProductWithNames } from '../types/product.ts'
 import ProductFormPage from './ProductFormPage.tsx'
 
 export function NewProductPage() {
-  const { products, setFilters, formRef } = useLayoutData()
-  const close = useCloseForm(paths.products)
+  const { products, productListSearch, formRef } = useLayoutData()
+  const navigate = useNavigate()
+  const close = useCloseForm(paths.products + productListSearch)
 
   return (
     <ProductFormPage
       ref={formRef}
       product={null}
       onSaved={() => {
-        // The search or a filter could hide the new product.
-        setFilters(NO_FILTERS)
-        close()
+        // The search or a filter could hide the new product, so it returns to
+        // the clean list. Without filters, going back avoids a repeated entry
+        // in the history.
+        if (productListSearch) navigate(paths.products, { replace: true })
+        else close()
       }}
       onCancel={close}
       onStockChanged={products.refresh}
@@ -31,8 +33,8 @@ export function NewProductPage() {
 }
 
 function EditProduct({ id }: { id: string }) {
-  const { products, formRef } = useLayoutData()
-  const close = useCloseForm(paths.products)
+  const { products, productListSearch, formRef } = useLayoutData()
+  const close = useCloseForm(paths.products + productListSearch)
   const { state } = products
   const found =
     state.status === 'ready' ? state.data.find((product) => product.id === id) : undefined

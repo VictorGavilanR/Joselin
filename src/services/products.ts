@@ -6,7 +6,13 @@ import type {
   ProductFields,
   ProductWithNames,
 } from '../types/product.ts'
-import { SAVE_TIMEOUT_MS, toSaveResult, type SaveResult } from './saveResult.ts'
+import {
+  SAVE_TIMEOUT_MS,
+  toProductError,
+  toSaveResult,
+  type ProductError,
+  type SaveResult,
+} from './saveResult.ts'
 
 const LAST_CATEGORY = 'Otros'
 
@@ -97,8 +103,11 @@ export async function updateProduct(id: string, changes: ProductFields) {
   return toSaveResult(response)
 }
 
+/** A write on one product, with the refusals that get their own message. */
+export type ProductWriteResult = SaveResult | ProductError
+
 /** Deactivates or reactivates a product. */
-export async function setProductActive(id: string, isActive: boolean) {
+export async function setProductActive(id: string, isActive: boolean): Promise<ProductWriteResult> {
   // `single` fails if no row was updated.
   const response = await supabase
     .from('products')
@@ -108,11 +117,11 @@ export async function setProductActive(id: string, isActive: boolean) {
     .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
     .single()
 
-  return toSaveResult(response)
+  return toProductError(response) ?? toSaveResult(response)
 }
 
 /** `in-use`: the server refused because other records depend on the product. */
-export type DeleteResult = SaveResult | 'in-use'
+export type DeleteResult = ProductWriteResult | 'in-use'
 
 // Raised by `delete_product` (foreign_key_violation) when something depends on it.
 const IN_USE_CODE = '23503'
@@ -124,5 +133,5 @@ export async function deleteProduct(id: string): Promise<DeleteResult> {
     .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
 
   if (response.error?.code === IN_USE_CODE) return 'in-use'
-  return toSaveResult(response)
+  return toProductError(response) ?? toSaveResult(response)
 }
