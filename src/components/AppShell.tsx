@@ -9,6 +9,7 @@ import {
   PackagePlus,
   PanelLeftClose,
   PanelLeftOpen,
+  Plus,
   Receipt,
   ShoppingBag,
   UserPlus,
@@ -19,7 +20,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Link, matchPath, useLocation } from 'react-router'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -59,12 +60,19 @@ const isCustomersPath = (path: string) => matchPath(`${paths.customers}/*`, path
 /** Pages listed under "Ventas". */
 const isSalesPath = (path: string) => matchPath(`${paths.sales}/*`, path) !== null
 
+/**
+ * A row of the menu: neutral text; the current page gets a soft coral wash and
+ * its icon turns coral, so coral marks only where the user is.
+ */
 const navLinkClass =
-  'flex h-12 items-center gap-3 rounded-lg px-3 font-semibold text-primary transition-colors hover:bg-muted aria-[current]:bg-primary aria-[current]:text-primary-foreground'
+  'group flex min-h-11 items-center gap-3 rounded-lg px-3 font-medium text-foreground transition-colors hover:bg-muted aria-[current]:bg-primary-soft aria-[current]:font-semibold'
+
+/** The icon of a menu row. */
+const navIconClass = 'size-5 shrink-0 text-muted-foreground group-aria-[current]:text-primary'
 
 /** An icon of the rail: a 44px square. */
 const railItemClass =
-  'flex size-11 shrink-0 items-center justify-center rounded-lg text-primary transition-colors hover:bg-muted aria-[current]:bg-primary aria-[current]:text-primary-foreground'
+  'flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current]:bg-primary-soft aria-[current]:text-primary'
 
 type Current = 'page' | 'true' | undefined
 
@@ -182,36 +190,41 @@ function useNavItems() {
 
 interface NavLinkProps {
   item: NavItem
+  /** A submenu row: smaller text and no icon. */
+  isSubItem?: boolean
   /** Called when the link is followed, with its address. */
   onNavigate?: (to: string) => void
 }
 
-function NavLink({ item: { to, label, Icon, current }, onNavigate }: NavLinkProps) {
+function NavLink({ item: { to, label, Icon, current }, isSubItem, onNavigate }: NavLinkProps) {
   return (
-    <Link to={to} aria-current={current} onClick={() => onNavigate?.(to)} className={navLinkClass}>
-      <Icon aria-hidden="true" className="size-5 shrink-0" />
+    <Link
+      to={to}
+      aria-current={current}
+      onClick={() => onNavigate?.(to)}
+      className={cn(navLinkClass, isSubItem && 'text-sm')}
+    >
+      {!isSubItem && <Icon aria-hidden="true" className={navIconClass} />}
       {label}
     </Link>
   )
 }
 
+/** The group holding the page, which is the one open when it is shown. */
+const groupOf = (groups: NavGroupData[], path: string) =>
+  groups.find(({ isGroupPath }) => isGroupPath(path))?.label ?? null
+
 interface NavGroupProps {
   group: NavGroupData
+  isOpen: boolean
+  onToggle: () => void
   onNavigate?: (to: string) => void
 }
 
 /** Collapsible item of the sidebar with a submenu. */
-function NavGroup({ group: { label, Icon, isGroupPath, items }, onNavigate }: NavGroupProps) {
-  const { pathname } = useLocation()
+function NavGroup({ group: { label, Icon, items }, isOpen, onToggle, onNavigate }: NavGroupProps) {
   const groupId = useId()
   const submenuId = useId()
-  // Open on its pages; the user can open and close it meanwhile.
-  const [isOpen, setIsOpen] = useState(() => isGroupPath(pathname))
-  const [menuPath, setMenuPath] = useState(pathname)
-  if (menuPath !== pathname) {
-    setMenuPath(pathname)
-    setIsOpen(isGroupPath(pathname))
-  }
 
   return (
     <div className="flex flex-col">
@@ -220,15 +233,15 @@ function NavGroup({ group: { label, Icon, isGroupPath, items }, onNavigate }: Na
         id={groupId}
         aria-expanded={isOpen}
         aria-controls={submenuId}
-        onClick={() => setIsOpen((open) => !open)}
-        className={cn(navLinkClass, 'w-full shrink-0 text-left')}
+        onClick={onToggle}
+        className={cn(navLinkClass, 'w-full shrink-0 text-left', isOpen && 'font-semibold')}
       >
-        <Icon aria-hidden="true" className="size-5 shrink-0" />
+        <Icon aria-hidden="true" className={cn(navIconClass, isOpen && 'text-primary')} />
         {label}
         <ChevronDown
           aria-hidden="true"
           className={cn(
-            'ml-auto size-5 shrink-0 transition-transform duration-200 ease-out',
+            'ml-auto size-5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out',
             isOpen && 'rotate-180',
           )}
         />
@@ -250,12 +263,12 @@ function NavGroup({ group: { label, Icon, isGroupPath, items }, onNavigate }: Na
           <ul
             id={submenuId}
             aria-labelledby={groupId}
-            // A short indent: the longest label must fit on one line.
-            className="mt-1 ml-3 flex flex-col gap-1 border-l pl-1"
+            // The guide line runs under the group's icon.
+            className="mt-0.5 mb-1 ml-5.5 flex flex-col gap-0.5 border-l pl-2"
           >
             {items.map((item) => (
               <li key={item.to}>
-                <NavLink item={item} onNavigate={onNavigate} />
+                <NavLink item={item} isSubItem onNavigate={onNavigate} />
               </li>
             ))}
           </ul>
@@ -273,23 +286,57 @@ interface SidebarProps {
 }
 
 function Sidebar({ isSigningOut, onNavigate, onSignOut }: SidebarProps) {
+  const { pathname } = useLocation()
   const { home, groups } = useNavItems()
+  // One group open at a time, so the menu never needs to scroll as groups are
+  // added. It starts on the page's group and follows the page when it changes.
+  const [openGroup, setOpenGroup] = useState(() => groupOf(groups, pathname))
+  const [menuPath, setMenuPath] = useState(pathname)
+  if (menuPath !== pathname) {
+    setMenuPath(pathname)
+    setOpenGroup(groupOf(groups, pathname))
+  }
 
   return (
-    <div className="flex h-full flex-col gap-5 overflow-y-auto p-4">
-      <p className="flex shrink-0 justify-center">
-        <Logo className="text-3xl" />
+    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4">
+      <p className="flex shrink-0 items-center gap-2.5 px-1">
+        {/* The name follows: the monogram would only repeat it. */}
+        <span aria-hidden="true" className="contents">
+          <Logo variant="emblem" className="size-9 text-lg" />
+        </span>
+        <Logo className="text-xl" />
       </p>
-      <nav aria-label="Principal" className="flex flex-1 flex-col gap-4">
+      <Link
+        to={paths.newSale}
+        onClick={() => onNavigate?.(paths.newSale)}
+        className={cn(buttonVariants(), 'shrink-0')}
+      >
+        <Plus aria-hidden="true" />
+        Nueva venta
+      </Link>
+      <nav aria-label="Principal" className="flex flex-1 flex-col gap-0.5">
         <NavLink item={home} onNavigate={onNavigate} />
         {groups.map((group) => (
-          <NavGroup key={group.label} group={group} onNavigate={onNavigate} />
+          <NavGroup
+            key={group.label}
+            group={group}
+            isOpen={openGroup === group.label}
+            onToggle={() => setOpenGroup((open) => (open === group.label ? null : group.label))}
+            onNavigate={onNavigate}
+          />
         ))}
       </nav>
-      <Button variant="outline" onClick={onSignOut} disabled={isSigningOut} className="shrink-0">
-        {isSigningOut ? <Spinner /> : <LogOut aria-hidden="true" />}
-        {isSigningOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
-      </Button>
+      <div className="shrink-0 border-t pt-3">
+        <Button
+          variant="ghost"
+          onClick={onSignOut}
+          disabled={isSigningOut}
+          className="w-full justify-start gap-3 px-3 text-muted-foreground hover:text-foreground"
+        >
+          {isSigningOut ? <Spinner /> : <LogOut aria-hidden="true" />}
+          {isSigningOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
+        </Button>
+      </div>
     </div>
   )
 }
@@ -363,7 +410,21 @@ function SidebarRail({ isSigningOut, onSignOut }: Omit<SidebarProps, 'onNavigate
       <p className="flex shrink-0 justify-center">
         <Logo variant="emblem" className="size-10 text-xl" />
       </p>
-      <nav aria-label="Principal" className="flex flex-1 flex-col items-center gap-4">
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Link
+              to={paths.newSale}
+              aria-label="Nueva venta"
+              className={cn(buttonVariants({ size: 'icon' }), 'shrink-0')}
+            />
+          }
+        >
+          <Plus aria-hidden="true" />
+        </TooltipTrigger>
+        <TooltipContent side="right">Nueva venta</TooltipContent>
+      </Tooltip>
+      <nav aria-label="Principal" className="flex flex-1 flex-col items-center gap-1">
         <Tooltip>
           <TooltipTrigger
             render={
@@ -387,9 +448,10 @@ function SidebarRail({ isSigningOut, onSignOut }: Omit<SidebarProps, 'onNavigate
         <TooltipTrigger
           render={
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon"
               aria-label={signOutLabel}
+              className="text-muted-foreground hover:text-foreground"
               onClick={onSignOut}
               disabled={isSigningOut}
               focusableWhenDisabled
@@ -468,7 +530,7 @@ function AppShell({
       <aside
         id={sidebarId}
         className={cn(
-          'sticky top-0 hidden h-dvh shrink-0 overflow-hidden border-r bg-silver transition-[width] duration-200 ease-out md:block',
+          'sticky top-0 hidden h-dvh shrink-0 overflow-hidden border-r bg-card transition-[width] duration-200 ease-out md:block',
           isCollapsed ? 'w-18' : 'w-64',
         )}
       >
@@ -489,7 +551,7 @@ function AppShell({
           three columns, the outer two of equal width, so the search stays in
           the middle of the bar whatever the sides hold.
         */}
-        <header className="sticky top-0 z-10 flex h-16 items-center gap-1 border-b bg-silver px-2 sm:gap-2 sm:px-4 md:grid md:grid-cols-[1fr_minmax(0,28rem)_1fr] md:gap-4 md:px-8">
+        <header className="sticky top-0 z-10 flex h-16 items-center gap-1 border-b bg-card px-2 sm:gap-2 sm:px-4 md:grid md:grid-cols-[1fr_minmax(0,28rem)_1fr] md:gap-4 md:px-8">
           <div className="flex shrink-0 items-center">
             <Sheet
               open={isDrawerOpen}
