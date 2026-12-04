@@ -26,6 +26,11 @@ export function NewProductPage() {
       }}
       onCancel={close}
       onStockChanged={products.refresh}
+      onSavedAndStay={() => {
+        // The list shows the new product when the user goes back to it.
+        setFilters(NO_FILTERS)
+        products.refresh()
+      }}
     />
   )
 }

@@ -257,8 +257,8 @@ function StockBatches({
                         )}
                         <span className="text-sm text-muted-foreground tabular-nums">
                           {batch.unit_cost == null
-                            ? 'Sin precio de compra por unidad'
-                            : `Precio de compra por unidad: ${formatCLP(batch.unit_cost)}`}
+                            ? 'Sin costo de compra por unidad'
+                            : `Costo de compra por unidad: ${formatCLP(batch.unit_cost)}`}
                         </span>
                       </div>
 
