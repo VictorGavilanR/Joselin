@@ -22,7 +22,7 @@ import {
 import type { CatalogSaveResult } from '../services/catalog.ts'
 import { errorProps } from './errorProps.ts'
 import Field from './Field.tsx'
-import { NO_SESSION_ERROR, OFFLINE_ERROR, showUnconfirmedError } from './saveFeedback.ts'
+import { SESSION_ENDED_ERROR, OFFLINE_ERROR, showUnconfirmedError } from './saveFeedback.ts'
 import { Spinner } from './Spinner.tsx'
 
 interface CatalogNameDialogProps<T> {
@@ -116,7 +116,7 @@ function CatalogNameDialog<T>({
         setFocus('name')
         return
       case 'no-session':
-        toast.error(NO_SESSION_ERROR)
+        toast.error(SESSION_ENDED_ERROR)
         return
       case 'unconfirmed':
         onClose()

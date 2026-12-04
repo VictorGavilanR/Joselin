@@ -5,12 +5,12 @@ import AppShell from '../components/AppShell.tsx'
 import DiscardDialog from '../components/DiscardDialog.tsx'
 import NotificationsMenu from '../components/NotificationsMenu.tsx'
 import ProfilePhotoDialog from '../components/ProfilePhotoDialog.tsx'
+import SignOutDialog from '../components/SignOutDialog.tsx'
 import { useAvatarUrl } from '../hooks/useAvatarUrl.ts'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.ts'
 import type { LayoutData } from '../hooks/useLayoutData.ts'
 import { useLoad } from '../hooks/useLoad.ts'
 import type { FormHandle } from '../lib/leaveGuard.ts'
-import { NO_FILTERS, type ProductFilters } from '../lib/productFilters.ts'
 import { paths } from '../lib/routes.ts'
 import { supabase } from '../lib/supabase.ts'
 import { UserContext } from '../lib/userContext.ts'
@@ -37,16 +37,20 @@ function AppLayout() {
   const user = use(UserContext)!
   const avatarUrl = useAvatarUrl(user.avatarPath)
   const [isPhotoDialogOpen, setIsPhotoDialogOpen] = useState(false)
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   useDocumentTitle(pageTitle(useMatches()))
   const products = useLoad(listActiveProducts)
-  // Kept here, so the list keeps its search and filters while a form is open.
-  const [filters, setFilters] = useState<ProductFilters>(NO_FILTERS)
+  // The list keeps its filters in the address; remembered here for the forms.
+  const [productListSearch, setProductListSearch] = useState(
+    pathname === paths.products ? search : '',
+  )
+  if (pathname === paths.products && search !== productListSearch) setProductListSearch(search)
   const [customerQuery, setCustomerQuery] = useState('')
   const [isSigningOut, setIsSigningOut] = useState(false)
   const formRef = useRef<FormHandle>(null)
   const mainRef = useRef<HTMLElement>(null)
   const [isAskingToDiscard, setIsAskingToDiscard] = useState(false)
+  const [isConfirmingSignOut, setIsConfirmingSignOut] = useState(false)
   // A second click while the dialog is closing must not answer again.
   const isAwaitingAnswer = useRef(false)
   const previousPath = useRef(pathname)
@@ -88,11 +92,9 @@ function AppLayout() {
     if (previous === pathname) return
     previousPath.current = pathname
 
-    // Leaving a form reloads, to show its changes.
-    if (isFormPath(previous)) {
-      if (isFormPath(pathname)) products.refresh()
-      else products.retry()
-    }
+    // Leaving a form reloads, to show its changes. The list stays on screen
+    // meanwhile, so the way back shows no skeleton.
+    if (isFormPath(previous)) products.refresh()
 
     mainRef.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
@@ -108,13 +110,20 @@ function AppLayout() {
     setIsSigningOut(false)
   }
 
-  // Signing out is not a navigation, so the blocker does not see it.
+  // Signing out is not a navigation, so the blocker does not see it. With
+  // unsaved changes the discard question is the only one asked.
   function requestSignOut() {
     const status = leaveStatus()
 
     if (status === 'saving') showSavingError()
     else if (status === 'unsaved') askToDiscard()
-    else signOut()
+    else setIsConfirmingSignOut(true)
+  }
+
+  function handleSignOutAnswer(confirmed: boolean) {
+    if (!isConfirmingSignOut) return
+    setIsConfirmingSignOut(false)
+    if (confirmed) signOut()
   }
 
   /** The dialog was opened by a blocked navigation or else by signing out. */
@@ -133,8 +142,7 @@ function AppLayout() {
 
   const context: LayoutData = {
     products,
-    filters,
-    setFilters,
+    productListSearch,
     customerQuery,
     setCustomerQuery,
     formRef,
@@ -163,6 +171,8 @@ function AppLayout() {
       </AppShell>
 
       <DiscardDialog open={isAskingToDiscard} onAnswer={handleDiscardAnswer} />
+
+      <SignOutDialog open={isConfirmingSignOut} onAnswer={handleSignOutAnswer} />
 
       <ProfilePhotoDialog
         open={isPhotoDialogOpen}

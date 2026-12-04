@@ -31,7 +31,7 @@ import PageHeader from '../components/PageHeader.tsx'
 import PriceInput from '../components/PriceInput.tsx'
 import QuantityInput from '../components/QuantityInput.tsx'
 import {
-  NO_SESSION_ERROR,
+  SESSION_ENDED_ERROR,
   OFFLINE_ERROR,
   showUnconfirmedError,
 } from '../components/saveFeedback.ts'
@@ -417,7 +417,7 @@ function ProductFormPage({
         options.refresh()
         return
       case 'no-session':
-        toast.error(NO_SESSION_ERROR)
+        toast.error(SESSION_ENDED_ERROR)
         return
       case 'not-found':
         toast.error(NOT_FOUND_ERROR)

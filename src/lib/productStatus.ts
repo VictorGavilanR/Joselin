@@ -17,3 +17,13 @@ export function expiryDates({ batches }: Pick<ProductWithNames, 'batches'>) {
 export function firstExpiry(product: Pick<ProductWithNames, 'batches'>, kind: 'expired' | 'soon') {
   return expiryDates(product).find((date) => expiryStatus(date) === kind)
 }
+
+/** How many batches with units are already expired and how many expire soon. */
+export function expiryCounts(product: Pick<ProductWithNames, 'batches'>) {
+  const counts = { expired: 0, soon: 0 }
+  for (const date of expiryDates(product)) {
+    const status = expiryStatus(date)
+    if (status !== 'ok') counts[status] += 1
+  }
+  return counts
+}

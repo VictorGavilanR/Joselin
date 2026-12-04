@@ -28,18 +28,6 @@ export function expiryStatus(date: string, now = new Date()): ExpiryStatus {
   return date <= dayFromToday(EXPIRES_SOON_DAYS) ? 'soon' : 'ok'
 }
 
-/** Earliest date among the batches that still have units. */
-export function nearestExpiry(
-  batches: { quantity: number; expiry_date: string | null }[],
-) {
-  return batches
-    .flatMap((batch) =>
-      batch.quantity > 0 && batch.expiry_date ? [batch.expiry_date] : [],
-    )
-    .sort()
-    .at(0)
-}
-
 /**
  * A half-typed native date input reports an empty value. Check this before saving
  * so the date is not silently dropped.
