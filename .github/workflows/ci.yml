@@ -1,0 +1,42 @@
+# Checks every pull request and every push to dev: lint and build must pass.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev]
+
+# A new push to the same branch cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# The workflow only reads the code.
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # Same pnpm and Node as local development.
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # Fails if pnpm-lock.yaml does not match package.json.
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm lint
+
+      # Type-check and production build. The Supabase variables are only read
+      # in the browser, so the build needs no secrets.
+      - run: pnpm build
