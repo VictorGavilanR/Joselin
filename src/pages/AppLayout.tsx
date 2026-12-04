@@ -5,6 +5,7 @@ import AppShell from '../components/AppShell.tsx'
 import DiscardDialog from '../components/DiscardDialog.tsx'
 import NotificationsMenu from '../components/NotificationsMenu.tsx'
 import ProfilePhotoDialog from '../components/ProfilePhotoDialog.tsx'
+import SignOutDialog from '../components/SignOutDialog.tsx'
 import { useAvatarUrl } from '../hooks/useAvatarUrl.ts'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.ts'
 import type { LayoutData } from '../hooks/useLayoutData.ts'
@@ -46,6 +47,7 @@ function AppLayout() {
   const formRef = useRef<FormHandle>(null)
   const mainRef = useRef<HTMLElement>(null)
   const [isAskingToDiscard, setIsAskingToDiscard] = useState(false)
+  const [isConfirmingSignOut, setIsConfirmingSignOut] = useState(false)
   // A second click while the dialog is closing must not answer again.
   const isAwaitingAnswer = useRef(false)
   const previousPath = useRef(pathname)
@@ -107,13 +109,20 @@ function AppLayout() {
     setIsSigningOut(false)
   }
 
-  // Signing out is not a navigation, so the blocker does not see it.
+  // Signing out is not a navigation, so the blocker does not see it. With
+  // unsaved changes the discard question is the only one asked.
   function requestSignOut() {
     const status = leaveStatus()
 
     if (status === 'saving') showSavingError()
     else if (status === 'unsaved') askToDiscard()
-    else signOut()
+    else setIsConfirmingSignOut(true)
+  }
+
+  function handleSignOutAnswer(confirmed: boolean) {
+    if (!isConfirmingSignOut) return
+    setIsConfirmingSignOut(false)
+    if (confirmed) signOut()
   }
 
   /** The dialog was opened by a blocked navigation or else by signing out. */
@@ -162,6 +171,8 @@ function AppLayout() {
       </AppShell>
 
       <DiscardDialog open={isAskingToDiscard} onAnswer={handleDiscardAnswer} />
+
+      <SignOutDialog open={isConfirmingSignOut} onAnswer={handleSignOutAnswer} />
 
       <ProfilePhotoDialog
         open={isPhotoDialogOpen}

@@ -283,9 +283,41 @@ interface SidebarProps {
   /** Called when a link is followed, with its address. */
   onNavigate?: (to: string) => void
   onSignOut: () => void
+  /** The profile menu shown at the foot; without it the foot is a sign-out row. */
+  account?: ReactNode
 }
 
-function Sidebar({ isSigningOut, onNavigate, onSignOut }: SidebarProps) {
+/** Icon-only sign-out button, named by its label and a tooltip. */
+function SignOutIconButton({
+  isSigningOut,
+  onSignOut,
+  side,
+}: Pick<SidebarProps, 'isSigningOut' | 'onSignOut'> & { side: 'top' | 'right' }) {
+  const label = isSigningOut ? 'Cerrando sesión…' : 'Cerrar sesión'
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={label}
+            onClick={onSignOut}
+            disabled={isSigningOut}
+            focusableWhenDisabled
+            className="shrink-0 text-muted-foreground hover:text-foreground"
+          />
+        }
+      >
+        {isSigningOut ? <Spinner /> : <LogOut aria-hidden="true" />}
+      </TooltipTrigger>
+      <TooltipContent side={side}>{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+function Sidebar({ isSigningOut, onNavigate, onSignOut, account }: SidebarProps) {
   const { pathname } = useLocation()
   const { home, groups } = useNavItems()
   // One group open at a time, so the menu never needs to scroll as groups are
@@ -326,17 +358,24 @@ function Sidebar({ isSigningOut, onNavigate, onSignOut }: SidebarProps) {
           />
         ))}
       </nav>
-      <div className="shrink-0 border-t pt-3">
-        <Button
-          variant="ghost"
-          onClick={onSignOut}
-          disabled={isSigningOut}
-          className="w-full justify-start gap-3 px-3 text-muted-foreground hover:text-foreground"
-        >
-          {isSigningOut ? <Spinner /> : <LogOut aria-hidden="true" />}
-          {isSigningOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
-        </Button>
-      </div>
+      {account ? (
+        <div className="flex shrink-0 items-center gap-1 border-t pt-3">
+          {account}
+          <SignOutIconButton isSigningOut={isSigningOut} onSignOut={onSignOut} side="top" />
+        </div>
+      ) : (
+        <div className="shrink-0 border-t pt-3">
+          <Button
+            variant="ghost"
+            onClick={onSignOut}
+            disabled={isSigningOut}
+            className="w-full justify-start gap-3 px-3 text-muted-foreground hover:text-foreground"
+          >
+            {isSigningOut ? <Spinner /> : <LogOut aria-hidden="true" />}
+            {isSigningOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
+          </Button>
+        </div>
+      )}
     </div>
   )
 }
@@ -401,9 +440,8 @@ function RailGroup({ group: { label, Icon, isGroupPath, items } }: { group: NavG
 }
 
 /** Collapsed sidebar of wide screens: icons only, each named by a tooltip. */
-function SidebarRail({ isSigningOut, onSignOut }: Omit<SidebarProps, 'onNavigate'>) {
+function SidebarRail({ isSigningOut, onSignOut, account }: Omit<SidebarProps, 'onNavigate'>) {
   const { home, groups } = useNavItems()
-  const signOutLabel = isSigningOut ? 'Cerrando sesión…' : 'Cerrar sesión'
 
   return (
     <div className="flex h-full flex-col items-center gap-5 overflow-y-auto px-2 py-4">
@@ -444,29 +482,15 @@ function SidebarRail({ isSigningOut, onSignOut }: Omit<SidebarProps, 'onNavigate
           <RailGroup key={group.label} group={group} />
         ))}
       </nav>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={signOutLabel}
-              className="text-muted-foreground hover:text-foreground"
-              onClick={onSignOut}
-              disabled={isSigningOut}
-              focusableWhenDisabled
-            />
-          }
-        >
-          {isSigningOut ? <Spinner /> : <LogOut aria-hidden="true" />}
-        </TooltipTrigger>
-        <TooltipContent side="right">{signOutLabel}</TooltipContent>
-      </Tooltip>
+      <div className="flex shrink-0 flex-col items-center gap-1 border-t pt-3">
+        {account}
+        <SignOutIconButton isSigningOut={isSigningOut} onSignOut={onSignOut} side="right" />
+      </div>
     </div>
   )
 }
 
-interface AppShellProps extends Omit<SidebarProps, 'onNavigate'> {
+interface AppShellProps extends Omit<SidebarProps, 'onNavigate' | 'account'> {
   email: string | undefined
   /** Link to the profile photo; `null` shows the logo. */
   avatarUrl: string | null
@@ -498,6 +522,9 @@ function AppShell({
   // Signing out waits for the drawer to close, so that the dialog it may open
   // keeps the focus.
   const isSignOutPending = useRef(false)
+  // Each profile menu is keyed by the address, so its panel closes when the
+  // page changes.
+  const profile = { email, avatarUrl, isSigningOut, onSignOut, onChangePhoto }
 
   // An open drawer would keep blocking the page after widening the window.
   useEffect(() => {
@@ -536,11 +563,19 @@ function AppShell({
       >
         {isCollapsed ? (
           <div className="h-full w-18">
-            <SidebarRail isSigningOut={isSigningOut} onSignOut={onSignOut} />
+            <SidebarRail
+              isSigningOut={isSigningOut}
+              onSignOut={onSignOut}
+              account={<ProfileMenu key={`profile ${pathname}`} placement="rail" {...profile} />}
+            />
           </div>
         ) : (
           <div className="h-full w-64">
-            <Sidebar isSigningOut={isSigningOut} onSignOut={onSignOut} />
+            <Sidebar
+              isSigningOut={isSigningOut}
+              onSignOut={onSignOut}
+              account={<ProfileMenu key={`profile ${pathname}`} placement="sidebar" {...profile} />}
+            />
           </div>
         )}
       </aside>
@@ -637,15 +672,10 @@ function AppShell({
           <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-2">
             {notifications}
 
-            <ProfileMenu
-              // Closes the panel when the page changes.
-              key={`profile ${pathname}`}
-              email={email}
-              avatarUrl={avatarUrl}
-              isSigningOut={isSigningOut}
-              onSignOut={onSignOut}
-              onChangePhoto={onChangePhoto}
-            />
+            {/* Wide screens have it at the foot of the sidebar. */}
+            <div className="md:hidden">
+              <ProfileMenu key={`profile ${pathname}`} {...profile} />
+            </div>
           </div>
         </header>
 
