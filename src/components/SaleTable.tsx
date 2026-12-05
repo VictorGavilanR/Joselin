@@ -9,7 +9,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { formatCLP } from '../lib/currency.ts'
-import { formatDateTime } from '../lib/date.ts'
+import { formatDateTime, formatShortDate } from '../lib/date.ts'
 import type { SaleWithDetails } from '../types/sale.ts'
 
 // Same layout as `ProductTable`: a card in a narrow container and a table row
@@ -36,16 +36,30 @@ function itemsSummary(sale: SaleWithDetails) {
     .join(', ')
 }
 
-/** Paid when it was paid in full at the moment of the sale. */
+/**
+ * Paid when it was paid in full at the moment of the sale; otherwise pending,
+ * with the approximate date to collect it when there is one.
+ */
 function PaymentBadge({ sale }: { sale: SaleWithDetails }) {
-  return sale.paid_at_once ? (
-    <Badge variant="secondary" className="text-sm">
-      Pagada
-    </Badge>
-  ) : (
-    <Badge variant="warning" className="text-sm">
-      Pendiente
-    </Badge>
+  if (sale.paid_at_once) {
+    return (
+      <Badge variant="secondary" className="text-sm">
+        Pagada
+      </Badge>
+    )
+  }
+
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 @4xl:flex-col @4xl:gap-1">
+      <Badge variant="warning" className="text-sm">
+        Pendiente
+      </Badge>
+      {sale.due_date && (
+        <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+          Cobrar: {formatShortDate(sale.due_date)}
+        </span>
+      )}
+    </span>
   )
 }
 

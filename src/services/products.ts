@@ -56,7 +56,7 @@ async function listProducts(isActive: boolean) {
   const { data, error } = await supabase
     .from('products')
     .select(
-      '*, brand:brands(name), category:categories(name), batches:product_batches(quantity, expiry_date)',
+      '*, brand:brands(name), category:categories(name), batches:product_batches(id, quantity, expiry_date, created_at)',
     )
     .eq('is_active', isActive)
     .order('name')

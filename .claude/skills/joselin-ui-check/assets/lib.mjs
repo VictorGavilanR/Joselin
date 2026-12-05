@@ -15,9 +15,9 @@ const p = (id, name, brand, category, price, qty, batches) => ({
   brand: { name: brand }, category: category ? { name: category } : null, batches,
 })
 export const PRODUCTS = [
-  p('p1', 'Labial mate color frambuesa de larga duración', 'Ésika', 'Maquillaje', 5990, 8, [{ quantity: 8, expiry_date: '2027-01-15' }]),
-  p('p2', 'Máscara de pestañas', 'Avon', 'Maquillaje', 7490, 3, [{ quantity: 3, expiry_date: '2026-10-02' }]),
-  p('p3', 'Perfume Vibranza 45 ml', 'Ésika', 'Perfumes', 18990, 12, [{ quantity: 12, expiry_date: '2028-05-01' }]),
+  p('p1', 'Labial mate color frambuesa de larga duración', 'Ésika', 'Maquillaje', 5990, 8, [{ id: 'p1-b1', created_at: '2026-01-01T00:00:00Z', quantity: 8, expiry_date: '2027-01-15' }]),
+  p('p2', 'Máscara de pestañas', 'Avon', 'Maquillaje', 7490, 3, [{ id: 'p2-b1', created_at: '2026-01-01T00:00:00Z', quantity: 3, expiry_date: '2026-10-02' }]),
+  p('p3', 'Perfume Vibranza 45 ml', 'Ésika', 'Perfumes', 18990, 12, [{ id: 'p3-b1', created_at: '2026-01-01T00:00:00Z', quantity: 12, expiry_date: '2028-05-01' }]),
   p('p4', 'Crema de manos', 'Avon', null, 3500, 0, []),
 ]
 export const state = { products: PRODUCTS, mode: {}, log: [] }

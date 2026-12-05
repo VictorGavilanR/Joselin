@@ -28,6 +28,24 @@ export function expiryStatus(date: string, now = new Date()): ExpiryStatus {
   return date <= dayFromToday(EXPIRES_SOON_DAYS) ? 'soon' : 'ok'
 }
 
+/** Today as `YYYY-MM-DD`, from the device's local calendar day. */
+export function todayISO(now = new Date()) {
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
+    .toISOString()
+    .slice(0, 10)
+}
+
+const shortDateFormat = new Intl.DateTimeFormat('es-CL', {
+  day: '2-digit',
+  month: '2-digit',
+  timeZone: 'UTC',
+})
+
+/** A calendar date as day and month, e.g. "15-01". */
+export function formatShortDate(date: string) {
+  return shortDateFormat.format(new Date(`${date}T00:00:00Z`))
+}
+
 /**
  * A half-typed native date input reports an empty value. Check this before saving
  * so the date is not silently dropped.

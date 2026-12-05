@@ -1,8 +1,10 @@
-import { TriangleAlert, X } from 'lucide-react'
+import { Layers, RotateCcw, TriangleAlert, X } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { Controller, type Control, type FieldErrors } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { formatCLP } from '../lib/currency.ts'
+import { formatDate } from '../lib/date.ts'
+import type { SaleBatch } from '../lib/saleBatches.ts'
 import { MAX_PRICE, type SaleFormData, type SaleFormValues } from '../lib/saleSchema.ts'
 import { MAX_UNIT_COST } from '../lib/stockSchema.ts'
 import type { ProductWithNames } from '../types/product.ts'
@@ -28,8 +30,30 @@ interface SaleItemFieldsProps {
   lineTotal: number
   /** Units of this product asked for in all its stock items, when above the stock. */
   shortage: number | null
+  /** The product's batches with units, nearest expiry first. */
+  batches: SaleBatch[]
+  /** Units each batch still has for this item, after the other items of the sale. */
+  batchesLeft: Map<string, number>
+  /** Why the batch split cannot be saved, or null. */
+  splitError: string | null
+  /** The split was typed by the owner, so it is no longer prefilled. */
+  splitEdited: boolean
+  /** The owner typed in a batch input. */
+  onSplitEdit: () => void
+  /** Go back to the prefilled split. */
+  onSplitReset: () => void
   onRemove: () => void
   disabled: boolean
+}
+
+/** "Vence el 15-01-2027" or "Sin vencimiento". */
+function batchLabel(batch: SaleBatch) {
+  return batch.expiry_date ? `Vence el ${formatDate(batch.expiry_date)}` : 'Sin vencimiento'
+}
+
+function unitsLabel(units: number) {
+  const left = Math.max(units, 0)
+  return `${left} disponible${left === 1 ? '' : 's'}`
 }
 
 /** One product of the sale: how it is sold, how many and at what price. */
@@ -41,6 +65,12 @@ function SaleItemFields({
   kind,
   lineTotal,
   shortage,
+  batches,
+  batchesLeft,
+  splitError,
+  splitEdited,
+  onSplitEdit,
+  onSplitReset,
   onRemove,
   disabled,
 }: SaleItemFieldsProps) {
@@ -171,6 +201,84 @@ function SaleItemFields({
             ? 'No hay stock de este producto. Véndelo por pedido o quítalo.'
             : `Pides ${shortage} y solo hay ${stock} en stock. Baja la cantidad o véndelo por pedido.`}
         </p>
+      )}
+
+      {kind === 'stock' && shortage === null && batches.length === 1 && (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-muted/50 px-3 py-2 text-sm">
+          <Layers aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          <span className="font-medium">Lote:</span>
+          <span>{batchLabel(batches[0])}</span>
+          <span className="text-muted-foreground">
+            · {unitsLabel(batchesLeft.get(batches[0].id) ?? 0)}
+          </span>
+        </p>
+      )}
+
+      {kind === 'stock' && shortage === null && batches.length > 1 && (
+        <fieldset
+          className="flex min-w-0 flex-col gap-3"
+          aria-describedby={splitError ? id('batches-error') : id('batches-hint')}
+        >
+          <legend className="mb-1 text-sm leading-snug font-semibold">¿De qué lotes salen?</legend>
+          <p id={id('batches-hint')} className="-mt-2 text-sm text-muted-foreground">
+            {splitEdited
+              ? 'Repartiste las unidades a mano.'
+              : 'Se sacan primero de los que vencen antes. Puedes cambiarlo.'}
+          </p>
+          <ul className="flex flex-col divide-y rounded-lg border">
+            {batches.map((batch, batchIndex) => {
+              const inputId = id(`batches-${batchIndex}`)
+              return (
+                <li
+                  key={batch.id}
+                  className="grid grid-cols-[minmax(0,1fr)_6.5rem] items-center gap-3 px-3 py-2"
+                >
+                  <label htmlFor={inputId} className="flex min-w-0 flex-col">
+                    <span className="font-medium">{batchLabel(batch)}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {unitsLabel(batchesLeft.get(batch.id) ?? 0)}
+                    </span>
+                  </label>
+                  <Controller
+                    control={control}
+                    name={`items.${index}.batches.${batchIndex}.quantity`}
+                    render={({ field }) => (
+                      <QuantityInput
+                        id={inputId}
+                        ref={field.ref}
+                        value={field.value}
+                        onChange={(digits) => {
+                          field.onChange(digits)
+                          onSplitEdit()
+                        }}
+                        onBlur={field.onBlur}
+                        autoComplete="off"
+                        className="text-right tabular-nums"
+                        aria-invalid={splitError ? true : undefined}
+                      />
+                    )}
+                  />
+                </li>
+              )
+            })}
+          </ul>
+          {splitError && (
+            <p id={id('batches-error')} className="text-sm font-medium text-destructive">
+              {splitError}
+            </p>
+          )}
+          {splitEdited && (
+            <Button
+              variant="ghost"
+              onClick={onSplitReset}
+              disabled={disabled}
+              className="-ml-3 self-start px-3"
+            >
+              <RotateCcw aria-hidden="true" />
+              Repartir automáticamente
+            </Button>
+          )}
+        </fieldset>
       )}
 
       <p className="flex items-baseline justify-between gap-3 border-t pt-3 text-sm text-muted-foreground">

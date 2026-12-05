@@ -4,6 +4,8 @@ import type { Product } from './product.ts'
 export type DiscountType = 'none' | 'amount' | 'percent'
 export type SaleItemKind = 'stock' | 'on_order'
 export type PaymentMethod = 'efectivo' | 'transferencia'
+/** What was paid when the sale was made. */
+export type PaymentStatus = 'paid' | 'partial' | 'unpaid'
 
 /** Row of the `sales` table. Amounts are whole CLP. */
 export interface Sale {
@@ -18,6 +20,8 @@ export interface Sale {
   discount_amount: number
   total: number
   paid_at_once: boolean
+  /** Approximate date (`YYYY-MM-DD`) to collect what is owed; null when paid at once. */
+  due_date: string | null
   note: string | null
   voided_at: string | null
   created_at: string
@@ -54,15 +58,21 @@ export interface NewSaleItem {
   quantity: number
   unit_price: number
   unit_cost: number | null
+  /** Stock items only: units taken from each batch, adding up to `quantity`. */
+  batches?: { batch_id: string; quantity: number }[]
 }
 
 /** What `create_sale` takes; the server computes the totals. */
 export interface NewSale {
-  customer_id: string | null
+  customer_id: string
   discount_type: DiscountType
   discount_value: number
-  paid_at_once: boolean
+  payment_status: PaymentStatus
+  /** `partial` only: what was paid now. */
+  paid_amount: number | null
   payment_method: PaymentMethod | null
+  /** `partial` and `unpaid` only (`YYYY-MM-DD`). */
+  due_date: string | null
   note: string | null
   items: NewSaleItem[]
 }

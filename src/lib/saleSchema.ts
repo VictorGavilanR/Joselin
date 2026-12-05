@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import type { NewSale } from '../types/sale.ts'
+import { todayISO } from './date.ts'
+import { saleTotals } from './saleTotals.ts'
 import { MAX_QUANTITY, MAX_UNIT_COST, optionalUnitCost } from './stockSchema.ts'
 
 // Column limits, checked by the server too.
@@ -8,8 +10,15 @@ export const MAX_SALE_ITEMS = 100
 export const MAX_PRICE = MAX_UNIT_COST
 export const MAX_PERCENT = 100
 
-export const CUSTOMER_REQUIRED_ERROR =
-  'Elige un cliente: es necesaria si queda saldo por pagar o hay productos por pedido.'
+export const CUSTOMER_REQUIRED_ERROR = 'Elige un cliente para registrar la venta.'
+export const DUE_DATE_ERROR = 'Elige hoy o una fecha futura.'
+
+const DATE_PATTERN = /^(20\d{2}|2100)-\d{2}-\d{2}$/
+
+const batchSplit = z.object({
+  batch_id: z.string().min(1),
+  quantity: z.string().trim(),
+})
 
 const item = z.object({
   product_id: z.string().min(1),
@@ -31,20 +40,26 @@ const item = z.object({
     )
     .transform(Number),
   unit_cost: optionalUnitCost,
+  // Stock items: units per batch. The form checks it against the batches
+  // (`splitProblem`), which this schema cannot see.
+  batches: z.array(batchSplit),
+  split_edited: z.boolean(),
 })
 
 /** Takes the form's text values and returns what `create_sale` gets. */
 export const saleSchema = z
   .object({
-    customer_id: z.string(),
+    customer_id: z.string().min(1, CUSTOMER_REQUIRED_ERROR),
     items: z
       .array(item)
       .min(1, 'Agrega al menos un producto.')
       .max(MAX_SALE_ITEMS, `Usa ${MAX_SALE_ITEMS} productos o menos por venta.`),
     discount_type: z.enum(['none', 'amount', 'percent']),
     discount_value: z.string().trim(),
-    paid_at_once: z.enum(['', 'yes', 'no']),
+    payment_status: z.enum(['', 'paid', 'partial', 'unpaid']),
+    paid_amount: z.string().trim(),
     payment_method: z.enum(['', 'efectivo', 'transferencia']),
+    due_date: z.string(),
     note: z
       .string()
       .trim()
@@ -66,35 +81,72 @@ export const saleSchema = z
       }
     }
 
-    if (sale.paid_at_once === '') issue('paid_at_once', 'Indica si pagó todo ahora.')
-    if (sale.paid_at_once === 'yes' && sale.payment_method === '') {
-      issue('payment_method', 'Indica cómo pagó.')
+    const { total } = saleTotals(
+      sale.items.map((line) => ({ quantity: line.quantity, unitPrice: line.unit_price })),
+      sale.discount_type,
+      Number(sale.discount_value) || 0,
+    )
+
+    switch (sale.payment_status) {
+      case '':
+        issue('payment_status', 'Indica cómo pagó.')
+        break
+      case 'paid':
+        if (total > 0 && sale.payment_method === '') issue('payment_method', 'Indica el medio de pago.')
+        break
+      case 'partial': {
+        const amount = Number(sale.paid_amount)
+        if (!/^\d+$/.test(sale.paid_amount) || amount <= 0) {
+          issue('paid_amount', 'Escribe cuánto abonó.')
+        } else if (amount >= total) {
+          issue(
+            'paid_amount',
+            'El abono debe ser menor que el total. Si pagó todo, elige "Pagó todo".',
+          )
+        }
+        if (sale.payment_method === '') issue('payment_method', 'Indica el medio de pago.')
+        break
+      }
     }
 
-    const hasOnOrder = sale.items.some((line) => line.kind === 'on_order')
-    if (sale.customer_id === '' && (sale.paid_at_once === 'no' || hasOnOrder)) {
-      issue('customer_id', CUSTOMER_REQUIRED_ERROR)
+    if (sale.payment_status === 'partial' || sale.payment_status === 'unpaid') {
+      if (sale.due_date === '') {
+        issue('due_date', 'Elige la fecha aproximada de cobro.')
+      } else if (!DATE_PATTERN.test(sale.due_date) || sale.due_date < todayISO()) {
+        issue('due_date', DUE_DATE_ERROR)
+      }
     }
   })
-  .transform(
-    (sale): NewSale => ({
-      customer_id: sale.customer_id || null,
+  .transform((sale): NewSale => {
+    const status = sale.payment_status === '' ? 'paid' : sale.payment_status
+
+    return {
+      customer_id: sale.customer_id,
       discount_type: sale.discount_type,
       discount_value: sale.discount_type === 'none' ? 0 : Number(sale.discount_value),
-      paid_at_once: sale.paid_at_once === 'yes',
-      payment_method:
-        sale.paid_at_once === 'yes' && sale.payment_method !== '' ? sale.payment_method : null,
+      payment_status: status,
+      paid_amount: status === 'partial' ? Number(sale.paid_amount) : null,
+      payment_method: status !== 'unpaid' && sale.payment_method !== '' ? sale.payment_method : null,
+      due_date: status === 'paid' ? null : sale.due_date,
       note: sale.note === '' ? null : sale.note,
-      items: sale.items.map((line) => ({
-        product_id: line.product_id,
-        kind: line.kind,
-        quantity: line.quantity,
-        unit_price: line.unit_price,
-        // The cost of a stock item comes from its batches.
-        unit_cost: line.kind === 'on_order' ? line.unit_cost : null,
-      })),
-    }),
-  )
+      items: sale.items.map((line) => {
+        const batches = line.batches
+          .map((split) => ({ batch_id: split.batch_id, quantity: Number(split.quantity) || 0 }))
+          .filter((split) => split.quantity > 0)
+
+        return {
+          product_id: line.product_id,
+          kind: line.kind,
+          quantity: line.quantity,
+          unit_price: line.unit_price,
+          // The cost of a stock item comes from its batches.
+          unit_cost: line.kind === 'on_order' ? line.unit_cost : null,
+          // Without a split the server takes the units nearest expiry first.
+          ...(line.kind === 'stock' && batches.length > 0 ? { batches } : {}),
+        }
+      }),
+    }
+  })
 
 export type SaleFormValues = z.input<typeof saleSchema>
 export type SaleFormData = z.output<typeof saleSchema>
