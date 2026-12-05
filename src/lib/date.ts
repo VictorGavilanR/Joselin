@@ -16,16 +16,20 @@ export function formatDate(date: string) {
 
 export type ExpiryStatus = 'expired' | 'soon' | 'ok'
 
+/**
+ * The device's local calendar day `days` after `now`, as `YYYY-MM-DD`, so it
+ * compares as text with the dates of the database.
+ */
+export function dayFromToday(days: number, now = new Date()) {
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + days))
+    .toISOString()
+    .slice(0, 10)
+}
+
 /** A product is still good on its expiry date. */
 export function expiryStatus(date: string, now = new Date()): ExpiryStatus {
-  // Today and the limit are taken from the device's local calendar day.
-  const dayFromToday = (days: number) =>
-    new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + days))
-      .toISOString()
-      .slice(0, 10)
-
-  if (date < dayFromToday(0)) return 'expired'
-  return date <= dayFromToday(EXPIRES_SOON_DAYS) ? 'soon' : 'ok'
+  if (date < dayFromToday(0, now)) return 'expired'
+  return date <= dayFromToday(EXPIRES_SOON_DAYS, now) ? 'soon' : 'ok'
 }
 
 /** Today as `YYYY-MM-DD`, from the device's local calendar day. */
@@ -81,13 +85,34 @@ export function formatDateTime(timestamp: string) {
   return dateTimeFormat.format(new Date(timestamp))
 }
 
-const dayFormat = new Intl.DateTimeFormat('es-CL', {
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
+/** The device's local time of `now`, as `HH:MM`. */
+export function localTime(now = new Date()) {
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${pad(now.getHours())}:${pad(now.getMinutes())}`
+}
+
+const weekdayDateFormat = new Intl.DateTimeFormat('es-CL', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
 })
 
-/** The calendar day of a moment (timestamp), in the device's local time. */
-export function formatDay(timestamp: string) {
-  return dayFormat.format(new Date(timestamp))
+const weekdayDateYearFormat = new Intl.DateTimeFormat('es-CL', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+/**
+ * A calendar date with its weekday: "martes 9 de diciembre", with the year
+ * when it is not the current one ("martes 9 de diciembre de 2027").
+ */
+export function formatWeekdayDate(date: string, now = new Date()) {
+  const format =
+    date.slice(0, 4) === String(now.getFullYear()) ? weekdayDateFormat : weekdayDateYearFormat
+  // Without the comma Intl puts after the weekday.
+  return format.format(new Date(`${date}T00:00:00Z`)).replace(',', '')
 }

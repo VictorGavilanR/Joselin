@@ -14,9 +14,10 @@ Los documentos describen el código tal como está en la rama donde se escribier
 | Inventario | Categorías | [inventario-categorias.md](inventario-categorias.md) | Escrito |
 | Clientes | Lista y desactivados | [clientes-lista.md](clientes-lista.md) | Escrito |
 | Clientes | Añadir y editar cliente | — | Pendiente |
-| Clientes | Cuenta y abonos | [clientes-cuenta.md](clientes-cuenta.md) | Escrito |
-| Ventas | Lista de ventas | — | Pendiente |
-| Ventas | Nueva venta | [ventas-nueva.md](ventas-nueva.md) | Escrito |
+| Ventas | Lista de ventas y nueva venta | — | Pendiente |
+| Recordatorios | Reuniones | [recordatorios-reuniones.md](recordatorios-reuniones.md) | Escrito |
+| Recordatorios | Pagos | [recordatorios-pagos.md](recordatorios-pagos.md) | Escrito |
+| Sorteos | Lista, nuevo sorteo y ruleta | [sorteos.md](sorteos.md) | Escrito |
 
 ## Plantilla
 

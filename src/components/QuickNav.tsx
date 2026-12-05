@@ -1,5 +1,7 @@
 import {
   Archive,
+  CalendarDays,
+  CalendarPlus,
   House,
   Package,
   PackagePlus,
@@ -7,9 +9,13 @@ import {
   Search,
   ShoppingBag,
   Tags,
+  Ticket,
+  TicketPlus,
   UserPlus,
   Users,
   UserX,
+  Wallet,
+  ReceiptText,
 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -88,6 +94,42 @@ const SECTIONS: Section[] = [
     path: paths.newSale,
     Icon: ShoppingBag,
     keywords: 'vender registrar venta agregar',
+  },
+  {
+    label: 'Reuniones',
+    path: paths.meetings,
+    Icon: CalendarDays,
+    keywords: 'recordatorios agenda citas reunion',
+  },
+  {
+    label: 'Nueva reunión',
+    path: paths.newMeeting,
+    Icon: CalendarPlus,
+    keywords: 'recordatorios agregar crear agenda cita reunion',
+  },
+  {
+    label: 'Pagos',
+    path: paths.payments,
+    Icon: Wallet,
+    keywords: 'recordatorios pagar natura esika pedidos deudas',
+  },
+  {
+    label: 'Nuevo pago',
+    path: paths.newPayment,
+    Icon: ReceiptText,
+    keywords: 'recordatorios agregar crear pagar natura esika pedido',
+  },
+  {
+    label: 'Lista de sorteos',
+    path: paths.raffles,
+    Icon: Ticket,
+    keywords: 'sorteo sorteos rifa ruleta azar ganador',
+  },
+  {
+    label: 'Nuevo sorteo',
+    path: paths.newRaffle,
+    Icon: TicketPlus,
+    keywords: 'sorteo sorteos rifa ruleta azar ganador crear agregar',
   },
 ]
 
