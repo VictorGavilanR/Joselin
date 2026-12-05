@@ -9,13 +9,16 @@ import { CUSTOMER_DEACTIVATION } from '../components/deactivation.ts'
 import OfflineNotice from '../components/OfflineNotice.tsx'
 import PageHeader from '../components/PageHeader.tsx'
 import { useLayoutData } from '../hooks/useLayoutData.ts'
+import { useLoad } from '../hooks/useLoad.ts'
 import {
   customerFiltersFromParams,
+  hasDebt,
   customerFiltersToSearch,
   NO_CUSTOMER_FILTERS,
   type CustomerFilters,
 } from '../lib/customerFilters.ts'
 import { FROM_LIST, paths } from '../lib/routes.ts'
+import { listCustomerBalances } from '../services/payments.ts'
 import type { Customer } from '../types/customer.ts'
 
 const activeText = (count: number) =>
@@ -23,6 +26,9 @@ const activeText = (count: number) =>
 
 function CustomerListPage() {
   const { customers } = useLayoutData()
+  // Loaded each time the list opens, so a payment recorded in a customer's
+  // page shows on the way back.
+  const balances = useLoad(listCustomerBalances)
   // The address holds the search and the order, so they survive a reload and
   // the way back from a form, and can be shared.
   const [searchParams] = useSearchParams()
@@ -43,13 +49,20 @@ function CustomerListPage() {
       ? { ...state, data: state.data.filter((customer) => !removedIds.includes(customer.id)) }
       : state
 
+  const balanceState = balances.state
+  const debtCount =
+    shown.status === 'ready' && balanceState.status === 'ready'
+      ? shown.data.filter((customer) => hasDebt(customer, balanceState.data)).length
+      : null
+
   function changeFilters(next: CustomerFilters) {
     // Replace: typing a search must not fill the history. Sync, so the search
     // field shows each key at once and keeps its cursor.
     navigate({ search: customerFiltersToSearch(next) }, { replace: true, flushSync: true })
   }
 
-  // The button goes away with the search; the search is where to start again.
+  // The button goes away with the search and "Con deuda"; the search is where
+  // to start again.
   function clearFilters() {
     changeFilters({ ...NO_CUSTOMER_FILTERS, sort: filters.sort })
     searchRef.current?.focus()
@@ -99,13 +112,20 @@ function CustomerListPage() {
         aria-label="Clientes"
         className="@container overflow-hidden rounded-xl border bg-card shadow-xs"
       >
-        <CustomerFiltersBar filters={filters} onChange={changeFilters} searchRef={searchRef} />
+        <CustomerFiltersBar
+          filters={filters}
+          onChange={changeFilters}
+          searchRef={searchRef}
+          debtCount={debtCount}
+        />
 
         <div ref={contentRef} tabIndex={-1} className="focus:outline-none">
           <CustomerList
             customers={shown}
+            balances={balanceState}
             filters={filters}
             onRetry={customers.retry}
+            onRetryBalances={balances.retry}
             onClearFilters={clearFilters}
             onDeactivate={(customer) => {
               isRowGone.current = false

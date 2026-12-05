@@ -10,7 +10,7 @@ La lista de clientes (`/clientes`) muestra todos los clientes activos con su tel
 - Botón "Añadir cliente", que abre `/clientes/nuevo`, y al lado el enlace "Ver desactivados", que abre `/clientes/desactivados`. En el celular ocupan todo el ancho y "Añadir cliente" va primero.
 - Sin conexión aparece el aviso "Sin conexión. No se pueden guardar cambios." y la lista ya cargada sigue visible.
 
-No hay tarjetas de estado: los clientes todavía no tienen estados. La tarjeta "Con deuda" llegará con los saldos.
+No hay tarjetas de estado: el único estado es "Con deuda", que va como botón junto a la búsqueda.
 
 ### Búsqueda y orden
 
@@ -19,14 +19,15 @@ Todo va dentro de una sola tarjeta, igual que en la lista de productos: arriba l
 | Control | Opciones |
 |---------|----------|
 | Buscar (placeholder "Buscar por nombre, teléfono o dirección"; en el celular "Nombre, teléfono o dirección") | Texto libre |
+| Con deuda | Botón que se activa y desactiva (`aria-pressed`), con un punto amarillo y la cantidad de clientes que deben. Activo, muestra solo a quienes deben más de $0 |
 | Ordenar | Nombre (A–Z), Más recientes |
-| Quitar filtros | Aparece en la barra del contador cuando hay búsqueda. La borra, deja el orden y lleva el foco a la búsqueda |
+| Quitar filtros | Aparece en la barra del contador cuando hay búsqueda o "Con deuda". Los quita, deja el orden y lleva el foco a la búsqueda |
 
-En pantallas anchas la búsqueda y "Ordenar" van en una fila; en el celular "Ordenar" va debajo de la búsqueda. Con un solo selector no hace falta un panel como en productos.
+En pantallas anchas la búsqueda, "Con deuda" y "Ordenar" van en una fila; en el celular van uno debajo del otro. Con un solo selector no hace falta un panel como en productos.
 
 ### Contador y "Mostrar más"
 
-- En la barra sobre la tabla se lee "60 clientes", o "3 de 60 clientes" cuando hay búsqueda. Los lectores de pantalla lo anuncian cuando cambia.
+- En la barra sobre la tabla se lee "60 clientes", o "3 de 60 clientes" cuando hay búsqueda o "Con deuda". Los lectores de pantalla lo anuncian cuando cambia.
 - Se muestran las primeras 50 filas. Si hay más, al final aparece "Mostrar más (quedan N)", que suma 50 y lleva el foco a la primera fila nueva.
 
 ### Tabla o tarjetas
@@ -41,6 +42,7 @@ El diseño depende del ancho del espacio de la lista, no de la pantalla:
 | Nombre | En negrita |
 | Teléfono | Debajo del nombre, en gris (`+569 12345678`); se omite si no tiene |
 | Dirección | Debajo del teléfono, en gris; se omite si no tiene |
+| Deuda | Etiqueta amarilla "Debe $X" debajo, solo si debe más de $0 |
 
 La nota del cliente no se muestra en la lista.
 
@@ -55,7 +57,9 @@ La nota del cliente no se muestra en la lista.
 | Cargando (solo la primera vez) | "Cargando clientes…" con el ícono girando y bloques de esqueleto, dentro de la tarjeta |
 | Error al cargar | "No se pudieron cargar los clientes." con botón "Reintentar" |
 | Sin clientes | "Todavía no hay clientes. Agrega el primero." |
-| Nada coincide | "No hay clientes con esa búsqueda." y el contador dice "0 de N clientes" |
+| Nada coincide | "No hay clientes con esa búsqueda." y el contador dice "0 de N clientes". Con solo "Con deuda": "Ningún cliente debe dinero." |
+| Cargando las deudas con "Con deuda" activo | El mismo esqueleto de carga |
+| Error al cargar las deudas | "No se pudieron cargar las deudas." con "Reintentar" sobre la lista (sin las etiquetas "Debe"); con "Con deuda" activo, solo ese aviso |
 
 ### Clientes desactivados
 
@@ -83,6 +87,7 @@ La búsqueda y el orden viven en la dirección de la página, por ejemplo `/clie
 | Parámetro | Valor |
 |-----------|-------|
 | `q` | Texto buscado |
+| `estado` | `deuda` para "Con deuda"; otros valores se ignoran |
 | `orden` | `recientes`; sin parámetro, por nombre. Los valores desconocidos se ignoran |
 
 - Una lista sin búsqueda y por nombre tiene la dirección `/clientes`.
@@ -129,6 +134,7 @@ Las demás negativas muestran el mensaje general ("No se pudo desactivar al clie
 |------|---------|
 | Consulta | `customers` activos, ordenados por nombre en el servidor; sin límite |
 | Dónde se carga | En `AppLayout`, una sola vez, compartida por la lista y la nueva venta |
+| Deudas | Vista `customer_balances` (`listCustomerBalances`), cargada cada vez que se abre la lista, así un abono registrado en un cliente se ve al volver. Ver [clientes-cuenta.md](clientes-cuenta.md) |
 | Desactivados | `customers` inactivos; se cargan al abrir la página |
 | Edición | El cliente se lee aparte por su id (`getActiveCustomer`) al abrir el formulario |
 | Búsqueda y orden | En la app, sobre la lista completa en memoria; se leen de la dirección y se escriben en ella (`customerFiltersFromParams`, `customerFiltersToSearch`) |
@@ -143,9 +149,9 @@ Prioridad: **Alta** confunde o puede llevar a error hoy, **Media** ahorra tiempo
 
 | # | Prioridad | Problema | Propuesta |
 |---|-----------|----------|-----------|
-| 1 | Media | No se ve quién debe | Tarjeta «Con deuda» cuando existan los saldos (slice 3), con su cantidad y como filtro, igual que las tarjetas de estado de productos |
+| 1 | Media | No se puede ordenar por deuda | Opción "Mayor deuda" en "Ordenar" |
 | 2 | Media | Para escribirle a un cliente hay que copiar el teléfono | Acción "Llamar" o "WhatsApp" en el menú "Más acciones" (`tel:` o `https://wa.me/`), sin volver la fila un enlace |
-| 3 | Baja | Desde un cliente no se ven sus ventas | Mostrar sus ventas y su saldo en la edición cuando exista el historial (slice 3) |
+| 3 | Baja | Los desactivados no muestran si deben | Mostrar "Debe $X" también en los clientes desactivados |
 | 4 | Baja | "Sin sesión" solo avisa | Llevar a la pantalla de inicio de sesión después del aviso, como se propone en productos |
 | 5 | Baja | Los desactivados no tienen búsqueda | Agregar la misma búsqueda si la lista de desactivados crece |
 
@@ -156,7 +162,8 @@ Prioridad: **Alta** confunde o puede llevar a error hoy, **Media** ahorra tiempo
 | Ruta y título | `src/lib/routes.ts`, `src/router.tsx` |
 | Página y dirección | `src/pages/CustomerListPage.tsx` |
 | Estados, contador, "Quitar filtros", orden, "Mostrar más" y acciones | `src/components/CustomerList.tsx`, `src/components/ListPaging.tsx`, `src/hooks/useShowMore.ts` |
-| Búsqueda y orden | `src/components/CustomerFiltersBar.tsx`, `src/lib/customerFilters.ts`, `src/lib/search.ts`, `src/lib/urlParams.ts` |
+| Búsqueda, "Con deuda" y orden | `src/components/CustomerFiltersBar.tsx`, `src/lib/customerFilters.ts`, `src/lib/search.ts`, `src/lib/urlParams.ts` |
+| Deudas | `src/services/payments.ts`, `supabase/migrations/20261130000014_add_customer_payments.sql` |
 | Tabla y tarjetas | `src/components/CustomerTable.tsx`, `src/components/inCardTable.ts`, `RowAction.tsx`, `RowActionsMenu.tsx`, `EmptyList.tsx` |
 | Desactivados | `src/pages/DeactivatedCustomersPage.tsx` |
 | Diálogo y edición | `src/components/DeactivateDialog.tsx`, `deactivation.ts`, `DeactivateSection.tsx`, `saveFeedback.ts`, `src/pages/CustomerFormPage.tsx` |

@@ -80,3 +80,14 @@ const dateTimeFormat = new Intl.DateTimeFormat('es-CL', {
 export function formatDateTime(timestamp: string) {
   return dateTimeFormat.format(new Date(timestamp))
 }
+
+const dayFormat = new Intl.DateTimeFormat('es-CL', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+})
+
+/** The calendar day of a moment (timestamp), in the device's local time. */
+export function formatDay(timestamp: string) {
+  return dayFormat.format(new Date(timestamp))
+}

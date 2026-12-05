@@ -76,3 +76,43 @@ export interface NewSale {
   note: string | null
   items: NewSaleItem[]
 }
+
+export type PaymentKind = 'payment' | 'refund'
+
+/**
+ * Row of the `payments` table. Payments belong to the customer's balance;
+ * `sale_id` is set only on what was paid when a sale was made.
+ */
+export interface Payment {
+  id: string
+  customer_id: string | null
+  sale_id: string | null
+  kind: PaymentKind
+  paid_at: string
+  amount: number
+  method: PaymentMethod
+  note: string | null
+  voided_at: string | null
+  created_at: string
+}
+
+/** Row of the `customer_balances` view. */
+export interface CustomerBalance {
+  customer_id: string
+  /** Non-voided sale totals. */
+  sales_total: number
+  /** Non-voided payments minus refunds. */
+  paid_total: number
+  /** What she owes; below 0 when she paid more than she bought. */
+  balance: number
+}
+
+/** What `record_payment` takes. */
+export interface NewPayment {
+  customer_id: string
+  amount: number
+  method: PaymentMethod
+  /** Day it was paid (`YYYY-MM-DD`). */
+  paid_on: string
+  note: string | null
+}

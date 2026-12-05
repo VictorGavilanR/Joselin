@@ -112,14 +112,13 @@ Con cambios, cualquier salida ("Volver", enlaces, "Nuevo cliente", el menú, atr
   - Cada producto de stock en `p_items` lleva `batches: [{ batch_id, quantity }]`. El servidor bloquea los productos y después los lotes, revisa que los lotes sean del producto, que no se repitan, que sumen la cantidad y que alcancen. Si no llega `batches`, descuenta primero de los que vencen antes.
   - Recalcula los totales; la app nunca los manda.
   - Guarda `sales.due_date` cuando no se pagó todo. `paid_at_once` es verdadero solo con `paid`.
-- La lista de ventas muestra "Pagada" solo si se pagó todo al vender; si no, "Pendiente" y "Cobrar: dd-mm" cuando hay fecha.
+- La lista de ventas muestra "Pagada" cuando los pagos del cliente cubren la venta; si no, "Pendiente · Falta $X" y "Cobrar: dd-mm" cuando hay fecha. Lo pagado al vender cubre primero esa venta; los abonos posteriores cubren las ventas del cliente de la más antigua a la más nueva (ver [clientes-cuenta.md](clientes-cuenta.md)).
 
 ## Mejoras propuestas
 
 | Prioridad | Problema | Propuesta |
 |-----------|----------|-----------|
-| Alta | Los abonos posteriores y el saldo del cliente todavía no existen | Registrar abonos y mostrar el saldo por cliente (tramo 3) |
-| Media | La fecha de cobro no avisa cuando llega | Mostrar las ventas por cobrar en las notificaciones y en Inicio |
+| Media | La fecha de cobro no avisa cuando llega | Mostrar las ventas por cobrar en las notificaciones y en Inicio (la cuenta del cliente ya marca "Atrasado") |
 | Media | Los lotes se cargan con la lista de productos y pueden estar desactualizados si otro dispositivo vende al mismo tiempo | El servidor ya lo rechaza; se podría recargar los lotes al abrir el reparto |
 | Baja | Las tres opciones de pago quedan en dos líneas en pantallas de 360px | Probar opciones apiladas en pantallas angostas |
 
@@ -133,4 +132,5 @@ Con cambios, cualquier salida ("Volver", enlaces, "Nuevo cliente", el menú, atr
 - `src/lib/saleTotals.ts`: subtotal, descuento y total.
 - `src/services/sales.ts`: lista de ventas, `create_sale` y los motivos de rechazo.
 - `src/components/SaleTable.tsx`: estado de pago en la lista.
+- `src/lib/customerAccount.ts`: cuánto falta de cada venta.
 - `supabase/migrations/20261130000013_sale_batches_partial_payment.sql`: `sales.due_date`, cliente obligatorio y la nueva `create_sale`.

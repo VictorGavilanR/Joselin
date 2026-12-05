@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { Badge } from '@/components/ui/badge'
 import {
   Table,
   TableBody,
@@ -7,6 +8,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { formatCLP } from '../lib/currency.ts'
+import type { CustomerBalances } from '../lib/customerFilters.ts'
 import type { Customer } from '../types/customer.ts'
 import {
   ACTIONS,
@@ -23,12 +26,14 @@ const CUSTOMER_ROW = `${ROW} grid-cols-1`
 
 interface CustomerTableProps {
   customers: Customer[]
+  /** What each one owes; shows "Debe $X" when above 0. */
+  balances?: CustomerBalances
   /** Actions of one customer: the main one visible, the rest in a menu. */
   renderActions: (customer: Customer) => ReactNode
 }
 
 /** Same layout as `ProductTable`, inside the list's card. */
-function CustomerTable({ customers, renderActions }: CustomerTableProps) {
+function CustomerTable({ customers, balances, renderActions }: CustomerTableProps) {
   return (
     <div className="@container">
       <Table className="block @4xl:table">
@@ -60,6 +65,11 @@ function CustomerTable({ customers, renderActions }: CustomerTableProps) {
                   <span className="mt-0.5 block text-sm text-muted-foreground">
                     {customer.address}
                   </span>
+                )}
+                {(balances?.get(customer.id) ?? 0) > 0 && (
+                  <Badge variant="warning" className="mt-1.5 text-sm tabular-nums">
+                    Debe {formatCLP(balances?.get(customer.id) ?? 0)}
+                  </Badge>
                 )}
               </th>
 
