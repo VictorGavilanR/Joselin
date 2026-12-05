@@ -16,6 +16,7 @@ import { supabase } from '../lib/supabase.ts'
 import { UserContext } from '../lib/userContext.ts'
 import { listActiveCustomers } from '../services/customers.ts'
 import { listActiveProducts } from '../services/products.ts'
+import { listMeetings, listPaymentReminders } from '../services/reminders.ts'
 
 const SAVING_ERROR = 'Espera a que termine de guardarse antes de salir.'
 
@@ -29,6 +30,12 @@ const isFormPath = (path: string) =>
 /** New and edit customer. */
 const isCustomerFormPath = (path: string) =>
   matchPath('/clientes/:id', path) !== null && matchPath(paths.inactiveCustomers, path) === null
+
+/** New and edit meeting. */
+const isMeetingFormPath = (path: string) => matchPath('/recordatorios/reuniones/:id', path) !== null
+
+/** New and edit payment reminder. */
+const isPaymentFormPath = (path: string) => matchPath('/recordatorios/pagos/:id', path) !== null
 
 /** The title set in the router's `handle` of the deepest matched route. */
 function pageTitle(matches: UIMatch[]) {
@@ -57,6 +64,9 @@ function AppLayout() {
   if (pathname === paths.customers && search !== customerListSearch) {
     setCustomerListSearch(search)
   }
+  // Shared by their lists, the home page and the notifications.
+  const meetings = useLoad(listMeetings)
+  const payments = useLoad(listPaymentReminders)
   const [isSigningOut, setIsSigningOut] = useState(false)
   const formRef = useRef<FormHandle>(null)
   const mainRef = useRef<HTMLElement>(null)
@@ -107,10 +117,12 @@ function AppLayout() {
     // meanwhile, so the way back shows no skeleton.
     if (isFormPath(previous)) products.refresh()
     if (isCustomerFormPath(previous)) customers.refresh()
+    if (isMeetingFormPath(previous)) meetings.refresh()
+    if (isPaymentFormPath(previous)) payments.refresh()
 
     mainRef.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
-  }, [pathname, products, customers])
+  }, [pathname, products, customers, meetings, payments])
 
   async function signOut() {
     setIsSigningOut(true)
@@ -157,6 +169,8 @@ function AppLayout() {
     productListSearch,
     customers,
     customerListSearch,
+    meetings,
+    payments,
     formRef,
     avatarUrl,
   }
@@ -174,8 +188,9 @@ function AppLayout() {
           <NotificationsMenu
             // Closes the panel when the page changes.
             key={`notifications ${pathname}`}
-            products={products.state}
-            onRetry={products.retry}
+            products={products}
+            meetings={meetings}
+            payments={payments}
           />
         }
       >

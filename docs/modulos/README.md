@@ -15,6 +15,8 @@ Los documentos describen el código tal como está en la rama donde se escribier
 | Clientes | Lista y desactivados | [clientes-lista.md](clientes-lista.md) | Escrito |
 | Clientes | Añadir y editar cliente | — | Pendiente |
 | Ventas | Lista de ventas y nueva venta | — | Pendiente |
+| Recordatorios | Reuniones | [recordatorios-reuniones.md](recordatorios-reuniones.md) | Escrito |
+| Recordatorios | Pagos | [recordatorios-pagos.md](recordatorios-pagos.md) | Escrito |
 | Sorteos | Lista, nuevo sorteo y ruleta | [sorteos.md](sorteos.md) | Escrito |
 
 ## Plantilla

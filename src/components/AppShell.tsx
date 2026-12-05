@@ -1,6 +1,9 @@
 import {
   Archive,
   Boxes,
+  CalendarClock,
+  CalendarDays,
+  CalendarPlus,
   ChevronDown,
   House,
   LogOut,
@@ -11,6 +14,7 @@ import {
   PanelLeftOpen,
   Plus,
   Receipt,
+  ReceiptText,
   ShoppingBag,
   Tags,
   Ticket,
@@ -18,6 +22,7 @@ import {
   UserPlus,
   Users,
   UserX,
+  Wallet,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -77,6 +82,9 @@ const isInventoryPath = (path: string) =>
 /** Pages listed under "Clientes", including the customer form. */
 const isCustomersPath = (path: string) =>
   matchPath(`${paths.customers}/*`, path) !== null;
+/** Pages listed under "Recordatorios", including their forms. */
+const isRemindersPath = (path: string) =>
+  matchPath("/recordatorios/*", path) !== null;
 /** Pages listed under "Ventas". */
 const isSalesPath = (path: string) =>
   matchPath(`${paths.sales}/*`, path) !== null;
@@ -219,6 +227,41 @@ function useNavItems() {
           label: "Nueva venta",
           Icon: ShoppingBag,
           current: current(paths.newSale),
+        },
+      ],
+    },
+    {
+      label: "Recordatorios",
+      Icon: CalendarClock,
+      isGroupPath: isRemindersPath,
+      items: [
+        {
+          to: paths.meetings,
+          label: "Reuniones",
+          Icon: CalendarDays,
+          current: editingCurrent(paths.meetings, paths.meeting(":id"), [
+            paths.newMeeting,
+          ]),
+        },
+        {
+          to: paths.newMeeting,
+          label: "Nueva reunión",
+          Icon: CalendarPlus,
+          current: current(paths.newMeeting),
+        },
+        {
+          to: paths.payments,
+          label: "Pagos",
+          Icon: Wallet,
+          current: editingCurrent(paths.payments, paths.payment(":id"), [
+            paths.newPayment,
+          ]),
+        },
+        {
+          to: paths.newPayment,
+          label: "Nuevo pago",
+          Icon: ReceiptText,
+          current: current(paths.newPayment),
         },
       ],
     },
