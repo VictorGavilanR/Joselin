@@ -41,7 +41,7 @@ export interface ProductBatch {
 export type ProductWithNames = Product & {
   brand: Pick<Brand, 'name'>
   category: Pick<Category, 'name'> | null
-  batches: Pick<ProductBatch, 'quantity' | 'expiry_date'>[]
+  batches: Pick<ProductBatch, 'id' | 'quantity' | 'expiry_date' | 'created_at'>[]
 }
 
 /**

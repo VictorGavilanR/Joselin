@@ -9,7 +9,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { formatCLP } from '../lib/currency.ts'
-import { formatDateTime } from '../lib/date.ts'
+import { formatDateTime, formatShortDate } from '../lib/date.ts'
 import type { SaleWithDetails } from '../types/sale.ts'
 
 // Same layout as `ProductTable`: a card in a narrow container and a table row
@@ -36,20 +36,42 @@ function itemsSummary(sale: SaleWithDetails) {
     .join(', ')
 }
 
-/** Paid when it was paid in full at the moment of the sale. */
-function PaymentBadge({ sale }: { sale: SaleWithDetails }) {
-  return sale.paid_at_once ? (
-    <Badge variant="secondary" className="text-sm">
-      Pagada
-    </Badge>
-  ) : (
-    <Badge variant="warning" className="text-sm">
-      Pendiente
-    </Badge>
+/**
+ * Paid when the customer's payments cover it (`remainingBySale`: its own
+ * payment first, then her abonos oldest sale first); otherwise pending, with
+ * what is left and the approximate date to collect it when there is one. A
+ * sale without a customer was always paid at once.
+ */
+function PaymentBadge({ sale, remaining }: { sale: SaleWithDetails; remaining: number }) {
+  if (sale.paid_at_once || remaining <= 0) {
+    return (
+      <Badge variant="secondary" className="text-sm">
+        Pagada
+      </Badge>
+    )
+  }
+
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 @4xl:flex-col @4xl:gap-1">
+      <Badge variant="warning" className="text-sm tabular-nums">
+        Pendiente · Falta {formatCLP(remaining)}
+      </Badge>
+      {sale.due_date && (
+        <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+          Cobrar: {formatShortDate(sale.due_date)}
+        </span>
+      )}
+    </span>
   )
 }
 
-function SaleTable({ sales }: { sales: SaleWithDetails[] }) {
+interface SaleTableProps {
+  sales: SaleWithDetails[]
+  /** What each sale still owes, by id (`remainingBySale`). */
+  remaining: Map<string, number>
+}
+
+function SaleTable({ sales, remaining }: SaleTableProps) {
   return (
     <div className="@container">
       <div className="@4xl:overflow-hidden @4xl:rounded-xl @4xl:border @4xl:bg-card @4xl:shadow-xs">
@@ -64,7 +86,7 @@ function SaleTable({ sales }: { sales: SaleWithDetails[] }) {
               <TableHead className={`${HEAD} w-[20%]`}>Cliente</TableHead>
               <TableHead className={HEAD}>Productos</TableHead>
               <TableHead className={`${HEAD} w-[11%] text-right`}>Total</TableHead>
-              <TableHead className={`${HEAD} w-[11%] text-center @4xl:pr-5 @min-[58rem]:pr-5`}>
+              <TableHead className={`${HEAD} w-[17%] text-center @4xl:pr-5 @min-[58rem]:pr-5`}>
                 Pago
               </TableHead>
             </TableRow>
@@ -124,7 +146,11 @@ function SaleTable({ sales }: { sales: SaleWithDetails[] }) {
                   <TableCell
                     className={`${CELL} col-span-2 row-start-4 mt-2 @4xl:mt-0 @4xl:text-center @4xl:pr-5 @min-[58rem]:pr-5`}
                   >
-                    <PaymentBadge sale={sale} />
+                    <PaymentBadge
+                      sale={sale}
+                      // Not in the map only if voided; then nothing is owed.
+                      remaining={remaining.get(sale.id) ?? 0}
+                    />
                   </TableCell>
                 </TableRow>
               )

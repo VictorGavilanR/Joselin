@@ -5,8 +5,10 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus.ts'
 import { useShowMore } from '../hooks/useShowMore.ts'
 import {
   hasCustomerFilters,
+  hasDebt,
   matchesCustomer,
   sortCustomers,
+  type CustomerBalances,
   type CustomerFilters,
 } from '../lib/customerFilters.ts'
 import { FROM_LIST, paths } from '../lib/routes.ts'
@@ -24,8 +26,11 @@ const customerCount = (count: number) => (count === 1 ? '1 cliente' : `${count} 
 
 interface CustomerListProps {
   customers: LoadState<Customer[]>
+  /** What each customer owes, loaded apart. */
+  balances: LoadState<CustomerBalances>
   filters: CustomerFilters
   onRetry: () => void
+  onRetryBalances: () => void
   /** Clears the search, keeping the order. */
   onClearFilters: () => void
   onDeactivate: (customer: Customer) => void
@@ -34,8 +39,10 @@ interface CustomerListProps {
 /** States, count, rows and "Mostrar más" of the customer list's card. */
 function CustomerList({
   customers,
+  balances,
   filters,
   onRetry,
+  onRetryBalances,
   onClearFilters,
   onDeactivate,
 }: CustomerListProps) {
@@ -43,7 +50,10 @@ function CustomerList({
   // Back to the first page when the search or the order changes.
   const { limit, showMore, listRef } = useShowMore(JSON.stringify(filters))
 
-  if (customers.status === 'loading') {
+  // "Con deuda" needs the balances to filter at all.
+  const isWaitingForBalances = filters.withDebt && balances.status === 'loading'
+
+  if (customers.status === 'loading' || isWaitingForBalances) {
     return (
       <div className="p-4">
         <LoadingStatus label="Cargando clientes…">
@@ -71,9 +81,22 @@ function CustomerList({
     )
   }
 
+  const balanceError = balances.status === 'error' && (
+    <div className="border-b p-4">
+      <LoadError message="No se pudieron cargar las deudas." onRetry={onRetryBalances} />
+    </div>
+  )
+
+  if (filters.withDebt && balances.status === 'error') return balanceError
+
+  const balanceMap = balances.status === 'ready' ? balances.data : undefined
   const total = customers.data.length
   const matches = sortCustomers(
-    customers.data.filter((customer) => matchesCustomer(customer, filters.query)),
+    customers.data.filter(
+      (customer) =>
+        matchesCustomer(customer, filters.query) &&
+        (!filters.withDebt || (balanceMap !== undefined && hasDebt(customer, balanceMap))),
+    ),
     filters.sort,
   )
   const shown = matches.slice(0, limit)
@@ -81,6 +104,7 @@ function CustomerList({
 
   return (
     <div ref={listRef}>
+      {balanceError}
       <ListCountBar
         count={isFiltered ? `${matches.length} de ${customerCount(total)}` : customerCount(total)}
         onClear={isFiltered ? onClearFilters : undefined}
@@ -89,12 +113,15 @@ function CustomerList({
       {matches.length === 0 ? (
         <div role="status">
           <EmptyList icon={SearchX} className={IN_CARD}>
-            No hay clientes con esa búsqueda.
+            {filters.withDebt && !filters.query.trim()
+              ? 'Ningún cliente debe dinero.'
+              : 'No hay clientes con esa búsqueda.'}
           </EmptyList>
         </div>
       ) : (
         <CustomerTable
           customers={shown}
+          balances={balanceMap}
           renderActions={(customer) => (
             <>
               <RowAction

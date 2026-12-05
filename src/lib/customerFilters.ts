@@ -12,17 +12,24 @@ export type CustomerSort = (typeof CUSTOMER_SORT_OPTIONS)[number]['value']
 
 const DEFAULT_SORT: CustomerSort = 'nombre'
 
-/** Search and order of the customer list. An empty search means "all". */
+/** Search, filter and order of the customer list. An empty search means "all". */
 export interface CustomerFilters {
   /** Part of the name, phone or address; ignores case and accents. */
   query: string
+  /** Only customers who owe something ("Con deuda"). */
+  withDebt: boolean
   sort: CustomerSort
 }
 
-export const NO_CUSTOMER_FILTERS: CustomerFilters = { query: '', sort: DEFAULT_SORT }
+export const NO_CUSTOMER_FILTERS: CustomerFilters = {
+  query: '',
+  withDebt: false,
+  sort: DEFAULT_SORT,
+}
 
 /** The order is not a filter: it never hides a customer. */
-export const hasCustomerFilters = (filters: CustomerFilters) => filters.query.trim() !== ''
+export const hasCustomerFilters = (filters: CustomerFilters) =>
+  filters.query.trim() !== '' || filters.withDebt
 
 const digitsOf = (text: string) => text.replace(/\D/g, '')
 
@@ -45,6 +52,13 @@ export function matchesCustomer(customer: Customer, query: string) {
   )
 }
 
+/** What each customer owes, by id; missing means nothing. */
+export type CustomerBalances = Map<string, number>
+
+/** Owes more than $0. */
+export const hasDebt = (customer: Customer, balances: CustomerBalances) =>
+  (balances.get(customer.id) ?? 0) > 0
+
 const byName = (a: Customer, b: Customer) => a.name.localeCompare(b.name, 'es')
 
 const comparators: Record<CustomerSort, (a: Customer, b: Customer) => number> = {
@@ -60,16 +74,19 @@ export function sortCustomers(customers: Customer[], sort: CustomerSort) {
 }
 
 // Names of the address parameters.
-const PARAMS = { query: 'q', sort: 'orden' } as const
+const PARAMS = { query: 'q', status: 'estado', sort: 'orden' } as const
+// Value of `estado` for "Con deuda".
+const WITH_DEBT = 'deuda'
 
 const isSort = (value: string | null): value is CustomerSort =>
   CUSTOMER_SORT_OPTIONS.some((option) => option.value === value)
 
-/** Reads the search and order from the address; unknown values are ignored. */
+/** Reads the search, filter and order from the address; unknown values are ignored. */
 export function customerFiltersFromParams(params: URLSearchParams): CustomerFilters {
   const sort = params.get(PARAMS.sort)
   return {
     query: params.get(PARAMS.query) ?? '',
+    withDebt: params.get(PARAMS.status) === WITH_DEBT,
     sort: isSort(sort) ? sort : DEFAULT_SORT,
   }
 }
@@ -78,6 +95,7 @@ export function customerFiltersFromParams(params: URLSearchParams): CustomerFilt
 export function customerFiltersToSearch(filters: CustomerFilters) {
   return toQueryString({
     [PARAMS.query]: filters.query,
+    [PARAMS.status]: filters.withDebt ? WITH_DEBT : '',
     [PARAMS.sort]: filters.sort === DEFAULT_SORT ? '' : filters.sort,
   })
 }

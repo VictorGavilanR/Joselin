@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Textarea } from '@/components/ui/textarea'
+import CustomerAccount from '../components/CustomerAccount.tsx'
 import { CUSTOMER_DEACTIVATION } from '../components/deactivation.ts'
 import DeactivateSection from '../components/DeactivateSection.tsx'
 import { errorProps } from '../components/errorProps.ts'
@@ -83,8 +84,14 @@ function CustomerFormPage({ ref, customer, onSaved, onCancel }: CustomerFormPage
   const isSubmitLocked = useRef(false)
   // Once the customer is saved, closing the form loses nothing.
   const isSaved = useRef(false)
+  // Something typed in "Registrar abono", which is saved apart.
+  const isPaymentDirty = useRef(false)
 
-  const hasUnsavedChanges = useCallback(() => isDirty, [isDirty])
+  const setPaymentDirty = useCallback((dirty: boolean) => {
+    isPaymentDirty.current = dirty
+  }, [])
+
+  const hasUnsavedChanges = useCallback(() => isDirty || isPaymentDirty.current, [isDirty])
 
   useImperativeHandle(
     ref,
@@ -255,6 +262,22 @@ function CustomerFormPage({ ref, customer, onSaved, onCancel }: CustomerFormPage
           </form>
         </CardContent>
       </Card>
+
+      {customer && (
+        <CustomerAccount
+          customerId={customer.id}
+          disabled={isSaving}
+          onSavingChange={(saving) => {
+            isSubmitLocked.current = saving
+          }}
+          onDirtyChange={setPaymentDirty}
+          onCustomerGone={() => {
+            // Nothing is left to edit; the list it returns to is reloaded.
+            isSaved.current = true
+            onSaved()
+          }}
+        />
+      )}
 
       {customer && (
         <DeactivateSection

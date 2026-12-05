@@ -1,5 +1,5 @@
 import { FilterX, Receipt, Search, SearchX, ShoppingBag } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,6 +14,7 @@ import SaleTable from '../components/SaleTable.tsx'
 import { LoadingStatus } from '../components/Spinner.tsx'
 import { useLoad } from '../hooks/useLoad.ts'
 import { formatCLP } from '../lib/currency.ts'
+import { remainingBySale } from '../lib/customerAccount.ts'
 import { FROM_LIST, paths } from '../lib/routes.ts'
 import {
   matchesSaleFilters,
@@ -22,15 +23,31 @@ import {
   type SaleFilters,
   type SalePeriod,
 } from '../lib/saleFilters.ts'
+import { listPaymentsForAllocation } from '../services/payments.ts'
 import { listSales } from '../services/sales.ts'
 
+// Payments come along to show what each sale still owes.
+async function loadSales() {
+  const [sales, payments] = await Promise.all([listSales(), listPaymentsForAllocation()])
+  return { sales, payments }
+}
+
 function SaleListPage() {
-  const { state, retry } = useLoad(listSales)
+  const { state, retry } = useLoad(loadSales)
   const [filters, setFilters] = useState<SaleFilters>(NO_SALE_FILTERS)
   const set = (changes: Partial<SaleFilters>) => setFilters({ ...filters, ...changes })
   const hasFilters = filters.query.trim() !== '' || filters.period !== 'all'
 
-  const sales = state.status === 'ready' ? state.data : []
+  const sales = state.status === 'ready' ? state.data.sales : []
+  // Every sale and payment, before filtering: a customer's payments cover her
+  // sales oldest first, including those the filters hide.
+  const remaining = useMemo(
+    () =>
+      state.status === 'ready'
+        ? remainingBySale(state.data.sales, state.data.payments)
+        : new Map<string, number>(),
+    [state],
+  )
   const matches = sales.filter((sale) => matchesSaleFilters(sale, filters))
   const matchesTotal = matches.reduce((sum, sale) => sum + sale.total, 0)
 
@@ -122,7 +139,7 @@ function SaleListPage() {
               {formatCLP(matchesTotal)}
             </span>
           </p>
-          <SaleTable sales={matches} />
+          <SaleTable sales={matches} remaining={remaining} />
         </div>
       )}
     </>

@@ -22,11 +22,18 @@ export async function listSales() {
 /** Why the server refused a sale, from the message `create_sale` raises. */
 export type SaleRejection =
   | 'not_enough_stock'
+  | 'not_enough_batch_stock'
+  | 'batch_not_found'
+  | 'invalid_batch_split'
   | 'product_inactive'
   | 'product_not_found'
   | 'customer_required'
   | 'customer_inactive'
   | 'customer_not_found'
+  | 'payment_method_required'
+  | 'invalid_paid_amount'
+  | 'due_date_required'
+  | 'invalid_due_date'
   | 'other'
 
 export type CreateSaleResult =
@@ -37,28 +44,55 @@ export type CreateSaleResult =
       reason: SaleRejection
       /** Product the refusal is about, when there is one. */
       productName?: string
-      /** Units left of that product (`not_enough_stock`). */
+      /** Units left of that product or batch (`not_enough_stock`, `not_enough_batch_stock`). */
       available?: number
     }
 
 const REJECTIONS: SaleRejection[] = [
   'not_enough_stock',
+  'not_enough_batch_stock',
+  'batch_not_found',
+  'invalid_batch_split',
   'product_inactive',
   'product_not_found',
   'customer_required',
   'customer_inactive',
   'customer_not_found',
+  'payment_method_required',
+  'invalid_paid_amount',
+  'due_date_required',
+  'invalid_due_date',
 ]
 
-/** Records the sale, its stock deduction and its payment together, or nothing. */
+/** Refusals whose `detail` is the product's name. */
+const ABOUT_PRODUCT: SaleRejection[] = [
+  'not_enough_stock',
+  'not_enough_batch_stock',
+  'batch_not_found',
+  'invalid_batch_split',
+  'product_inactive',
+]
+
+/** Refusals that mean the products or their stock changed since they were loaded. */
+export const STOCK_REJECTIONS: SaleRejection[] = [
+  'not_enough_stock',
+  'not_enough_batch_stock',
+  'batch_not_found',
+  'product_inactive',
+  'product_not_found',
+]
+
+/** Records the sale, its stock deduction and what was paid together, or nothing. */
 export async function createSale(sale: NewSale): Promise<CreateSaleResult> {
   const response = await supabase
     .rpc('create_sale', {
       p_customer_id: sale.customer_id,
       p_discount_type: sale.discount_type,
       p_discount_value: sale.discount_value,
-      p_paid_at_once: sale.paid_at_once,
+      p_payment_status: sale.payment_status,
+      p_paid_amount: sale.paid_amount,
       p_payment_method: sale.payment_method,
+      p_due_date: sale.due_date,
       p_note: sale.note,
       p_items: sale.items,
     })
@@ -70,7 +104,7 @@ export async function createSale(sale: NewSale): Promise<CreateSaleResult> {
 
   const { message, details, hint } = response.error
   const reason = REJECTIONS.find((known) => known === message) ?? 'other'
-  const aboutProduct = reason === 'not_enough_stock' || reason === 'product_inactive'
+  const aboutProduct = ABOUT_PRODUCT.includes(reason)
   const available = hint ? Number(hint) : NaN
 
   return {
