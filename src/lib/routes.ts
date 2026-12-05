@@ -11,6 +11,9 @@ export const paths = {
   customer: (id: string) => `/clientes/${id}`,
   sales: '/ventas',
   newSale: '/ventas/nueva',
+  raffles: '/sorteos',
+  newRaffle: '/sorteos/nuevo',
+  raffle: (id: string) => `/sorteos/${id}`,
 }
 
 /** Link state of a form opened from the list, so that closing it goes back. */
