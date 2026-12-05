@@ -17,6 +17,8 @@ import {
   ReceiptText,
   ShoppingBag,
   Tags,
+  Ticket,
+  TicketPlus,
   UserPlus,
   Users,
   UserX,
@@ -86,6 +88,9 @@ const isRemindersPath = (path: string) =>
 /** Pages listed under "Ventas". */
 const isSalesPath = (path: string) =>
   matchPath(`${paths.sales}/*`, path) !== null;
+/** Pages listed under "Sorteos", including a raffle. */
+const isRafflesPath = (path: string) =>
+  matchPath(`${paths.raffles}/*`, path) !== null;
 
 /**
  * A row of the menu: neutral text; the current page gets a soft coral wash and
@@ -257,6 +262,27 @@ function useNavItems() {
           label: "Nuevo pago",
           Icon: ReceiptText,
           current: current(paths.newPayment),
+        },
+      ],
+    },
+    {
+      label: "Sorteos",
+      Icon: Ticket,
+      isGroupPath: isRafflesPath,
+      items: [
+        {
+          to: paths.raffles,
+          label: "Lista de sorteos",
+          Icon: Ticket,
+          current: editingCurrent(paths.raffles, paths.raffle(":id"), [
+            paths.newRaffle,
+          ]),
+        },
+        {
+          to: paths.newRaffle,
+          label: "Nuevo sorteo",
+          Icon: TicketPlus,
+          current: current(paths.newRaffle),
         },
       ],
     },

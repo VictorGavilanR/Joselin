@@ -15,9 +15,12 @@ import {
   NewMeetingPage,
   NewPaymentPage,
 } from './pages/ReminderEditorPages.tsx'
+import NewRafflePage from './pages/NewRafflePage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 import { EditProductPage, NewProductPage } from './pages/ProductEditorPages.tsx'
 import ProductListPage from './pages/ProductListPage.tsx'
+import RaffleListPage from './pages/RaffleListPage.tsx'
+import RafflePage from './pages/RafflePage.tsx'
 import NewSalePage from './pages/NewSalePage.tsx'
 import SaleListPage from './pages/SaleListPage.tsx'
 
@@ -84,6 +87,9 @@ export const router = createBrowserRouter([
       { path: paths.payments, Component: PaymentListPage, handle: { title: 'Pagos' } },
       { path: paths.newPayment, Component: NewPaymentPage, handle: { title: 'Nuevo pago' } },
       { path: paths.payment(':id'), Component: EditPaymentPage, handle: { title: 'Editar pago' } },
+      { path: paths.raffles, Component: RaffleListPage, handle: { title: 'Lista de sorteos' } },
+      { path: paths.newRaffle, Component: NewRafflePage, handle: { title: 'Nuevo sorteo' } },
+      { path: paths.raffle(':id'), Component: RafflePage, handle: { title: 'Sorteo' } },
       { path: '*', Component: NotFoundPage, handle: { title: 'Página no encontrada' } },
     ],
   },

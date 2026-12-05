@@ -17,6 +17,9 @@ export const paths = {
   payments: '/recordatorios/pagos',
   newPayment: '/recordatorios/pagos/nuevo',
   payment: (id: string) => `/recordatorios/pagos/${id}`,
+  raffles: '/sorteos',
+  newRaffle: '/sorteos/nuevo',
+  raffle: (id: string) => `/sorteos/${id}`,
 }
 
 /** Link state of a form opened from the list, so that closing it goes back. */

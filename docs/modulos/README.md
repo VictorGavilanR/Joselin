@@ -17,6 +17,7 @@ Los documentos describen el código tal como está en la rama donde se escribier
 | Ventas | Lista de ventas y nueva venta | — | Pendiente |
 | Recordatorios | Reuniones | [recordatorios-reuniones.md](recordatorios-reuniones.md) | Escrito |
 | Recordatorios | Pagos | [recordatorios-pagos.md](recordatorios-pagos.md) | Escrito |
+| Sorteos | Lista, nuevo sorteo y ruleta | [sorteos.md](sorteos.md) | Escrito |
 
 ## Plantilla
 
