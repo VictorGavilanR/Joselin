@@ -7,6 +7,8 @@ import {
   Search,
   ShoppingBag,
   Tags,
+  Ticket,
+  TicketPlus,
   UserPlus,
   Users,
   UserX,
@@ -88,6 +90,18 @@ const SECTIONS: Section[] = [
     path: paths.newSale,
     Icon: ShoppingBag,
     keywords: 'vender registrar venta agregar',
+  },
+  {
+    label: 'Lista de sorteos',
+    path: paths.raffles,
+    Icon: Ticket,
+    keywords: 'sorteo sorteos rifa ruleta azar ganador',
+  },
+  {
+    label: 'Nuevo sorteo',
+    path: paths.newRaffle,
+    Icon: TicketPlus,
+    keywords: 'sorteo sorteos rifa ruleta azar ganador crear agregar',
   },
 ]
 

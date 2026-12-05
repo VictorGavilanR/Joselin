@@ -7,9 +7,12 @@ import DeactivatedCustomersPage from './pages/DeactivatedCustomersPage.tsx'
 import CategoriesPage from './pages/CategoriesPage.tsx'
 import DeactivatedProductsPage from './pages/DeactivatedProductsPage.tsx'
 import HomePage from './pages/HomePage.tsx'
+import NewRafflePage from './pages/NewRafflePage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 import { EditProductPage, NewProductPage } from './pages/ProductEditorPages.tsx'
 import ProductListPage from './pages/ProductListPage.tsx'
+import RaffleListPage from './pages/RaffleListPage.tsx'
+import RafflePage from './pages/RafflePage.tsx'
 import NewSalePage from './pages/NewSalePage.tsx'
 import SaleListPage from './pages/SaleListPage.tsx'
 
@@ -66,6 +69,9 @@ export const router = createBrowserRouter([
       },
       { path: paths.sales, Component: SaleListPage, handle: { title: 'Lista de ventas' } },
       { path: paths.newSale, Component: NewSalePage, handle: { title: 'Nueva venta' } },
+      { path: paths.raffles, Component: RaffleListPage, handle: { title: 'Lista de sorteos' } },
+      { path: paths.newRaffle, Component: NewRafflePage, handle: { title: 'Nuevo sorteo' } },
+      { path: paths.raffle(':id'), Component: RafflePage, handle: { title: 'Sorteo' } },
       { path: '*', Component: NotFoundPage, handle: { title: 'Página no encontrada' } },
     ],
   },
