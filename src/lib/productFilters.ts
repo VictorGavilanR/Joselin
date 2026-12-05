@@ -1,6 +1,7 @@
 import type { ProductWithNames } from '../types/product.ts'
 import { expiryDates, firstExpiry, isLowStock } from './productStatus.ts'
 import { matchesSearch } from './search.ts'
+import { toQueryString } from './urlParams.ts'
 
 // Values are the words used in the address (`?estado=vencido,stock-bajo`).
 // They are the states that need attention; the old `con-stock` has no control
@@ -160,15 +161,12 @@ export function filtersFromParams(params: URLSearchParams): ProductFilters {
  * list has a clean address.
  */
 export function filtersToSearch(filters: ProductFilters) {
-  const params = new URLSearchParams()
-  if (filters.query) params.set(PARAMS.query, filters.query)
-  if (filters.brandId) params.set(PARAMS.brandId, filters.brandId)
-  if (filters.categoryId) params.set(PARAMS.categoryId, filters.categoryId)
-  // The same filters always give the same address.
-  const status = inOptionOrder(filters.status)
-  if (status.length > 0) params.set(PARAMS.status, status.join(','))
-  if (filters.sort !== DEFAULT_SORT) params.set(PARAMS.sort, filters.sort)
-  // Commas need no escaping in a query string, and read better.
-  const search = params.toString().replaceAll('%2C', ',')
-  return search ? `?${search}` : ''
+  return toQueryString({
+    [PARAMS.query]: filters.query,
+    [PARAMS.brandId]: filters.brandId,
+    [PARAMS.categoryId]: filters.categoryId,
+    // The same filters always give the same address.
+    [PARAMS.status]: inOptionOrder(filters.status).join(','),
+    [PARAMS.sort]: filters.sort === DEFAULT_SORT ? '' : filters.sort,
+  })
 }

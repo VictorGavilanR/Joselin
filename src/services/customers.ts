@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase.ts'
 import type { Customer, CustomerFields } from '../types/customer.ts'
-import { SAVE_TIMEOUT_MS, toSaveResult } from './saveResult.ts'
+import { SAVE_TIMEOUT_MS, toRecordError, toSaveResult, type WriteResult } from './saveResult.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -40,7 +40,7 @@ export async function getActiveCustomer(id: string) {
   return data
 }
 
-export async function createCustomer(customer: CustomerFields) {
+export async function createCustomer(customer: CustomerFields): Promise<WriteResult> {
   // Reading the row back is what confirms the write.
   const response = await supabase
     .from('customers')
@@ -49,11 +49,11 @@ export async function createCustomer(customer: CustomerFields) {
     .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
     .single()
 
-  return toSaveResult(response)
+  return toRecordError(response) ?? toSaveResult(response)
 }
 
-export async function updateCustomer(id: string, changes: CustomerFields) {
-  // `single` fails if no row was updated.
+export async function updateCustomer(id: string, changes: CustomerFields): Promise<WriteResult> {
+  // `single` fails if no row was updated, which reads as "not found".
   const response = await supabase
     .from('customers')
     .update(changes)
@@ -62,12 +62,12 @@ export async function updateCustomer(id: string, changes: CustomerFields) {
     .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
     .single()
 
-  return toSaveResult(response)
+  return toRecordError(response) ?? toSaveResult(response)
 }
 
 /** Deactivates or reactivates a customer. */
-export async function setCustomerActive(id: string, isActive: boolean) {
-  // `single` fails if no row was updated.
+export async function setCustomerActive(id: string, isActive: boolean): Promise<WriteResult> {
+  // `single` fails if no row was updated, which reads as "not found".
   const response = await supabase
     .from('customers')
     .update({ is_active: isActive })
@@ -76,5 +76,5 @@ export async function setCustomerActive(id: string, isActive: boolean) {
     .abortSignal(AbortSignal.timeout(SAVE_TIMEOUT_MS))
     .single()
 
-  return toSaveResult(response)
+  return toRecordError(response) ?? toSaveResult(response)
 }

@@ -1,25 +1,15 @@
 import { ArrowUpDown, Search, SlidersHorizontal } from 'lucide-react'
-import { useId, useSyncExternalStore, type ReactNode, type Ref } from 'react'
+import { useId, type ReactNode, type Ref } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { useIsWide } from '../hooks/useIsWide.ts'
 import type { LoadState } from '../hooks/useLoad.ts'
 import { SORT_OPTIONS, type ProductFilters, type ProductSort } from '../lib/productFilters.ts'
 import type { Brand, Category } from '../types/product.ts'
 import LoadError from './LoadError.tsx'
-
-// The long placeholder does not fit in the search field of a phone.
-const WIDE_QUERY = '(min-width: 40rem)'
-
-function subscribeToWidth(onChange: () => void) {
-  const query = window.matchMedia(WIDE_QUERY)
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
-}
-
-const useIsWide = () => useSyncExternalStore(subscribeToWidth, () => window.matchMedia(WIDE_QUERY).matches)
 
 type Options = LoadState<{ brands: Brand[]; categories: Category[] }>
 

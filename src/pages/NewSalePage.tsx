@@ -4,15 +4,12 @@ import LoadError from '../components/LoadError.tsx'
 import { LoadingStatus } from '../components/Spinner.tsx'
 import { useCloseForm } from '../hooks/useCloseForm.ts'
 import { useLayoutData } from '../hooks/useLayoutData.ts'
-import { useLoad } from '../hooks/useLoad.ts'
 import { paths } from '../lib/routes.ts'
-import { listActiveCustomers } from '../services/customers.ts'
 import type { ProductWithNames } from '../types/product.ts'
 import SaleFormPage from './SaleFormPage.tsx'
 
 function NewSalePage() {
-  const { products, formRef } = useLayoutData()
-  const customers = useLoad(listActiveCustomers)
+  const { products, customers, formRef } = useLayoutData()
   const close = useCloseForm(paths.sales)
 
   // Kept once loaded: a later reload must not close a form being filled in.
@@ -36,7 +33,7 @@ function NewSalePage() {
   if (products.state.status === 'error' || customers.state.status === 'error') {
     return (
       <LoadError
-        message="No se pudieron cargar los productos y las clientas."
+        message="No se pudieron cargar los productos y los clientes."
         onRetry={() => {
           if (products.state.status === 'error') products.retry()
           if (customers.state.status === 'error') customers.retry()
@@ -46,7 +43,7 @@ function NewSalePage() {
   }
 
   return (
-    <LoadingStatus label="Cargando productos y clientas…" className="mx-auto w-full max-w-3xl gap-5">
+    <LoadingStatus label="Cargando productos y clientes…" className="mx-auto w-full max-w-3xl gap-5">
       <Skeleton className="h-9 w-56" />
       <Skeleton className="h-40 rounded-xl" />
       <Skeleton className="h-64 rounded-xl" />

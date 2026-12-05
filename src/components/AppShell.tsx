@@ -192,7 +192,7 @@ function useNavItems() {
         },
         {
           to: paths.inactiveCustomers,
-          label: "Clientes desactivadas",
+          label: "Clientes desactivados",
           Icon: UserX,
           current: current(paths.inactiveCustomers),
         },

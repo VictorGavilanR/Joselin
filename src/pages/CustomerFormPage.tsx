@@ -14,7 +14,12 @@ import { errorProps } from '../components/errorProps.ts'
 import Field from '../components/Field.tsx'
 import OfflineNotice from '../components/OfflineNotice.tsx'
 import PageHeader from '../components/PageHeader.tsx'
-import { OFFLINE_ERROR, showUnconfirmedError } from '../components/saveFeedback.ts'
+import {
+  CUSTOMER_GONE_ERROR,
+  OFFLINE_ERROR,
+  SESSION_ENDED_ERROR,
+  showUnconfirmedError,
+} from '../components/saveFeedback.ts'
 import { Spinner } from '../components/Spinner.tsx'
 import {
   customerSchema,
@@ -31,12 +36,12 @@ import type { FormHandle } from '../lib/leaveGuard.ts'
 import { createCustomer, updateCustomer } from '../services/customers.ts'
 import type { Customer } from '../types/customer.ts'
 
-const REJECTED_ERROR = 'No se pudo guardar la clienta. Revisa los datos e inténtalo de nuevo.'
+const REJECTED_ERROR = 'No se pudo guardar el cliente. Revisa los datos e inténtalo de nuevo.'
 const UNCONFIRMED_ERROR =
-  'No pudimos confirmar que se guardó. Revisa tu conexión y la lista de clientas antes de intentarlo de nuevo.'
+  'No pudimos confirmar que se guardó. Revisa tu conexión y la lista de clientes antes de intentarlo de nuevo.'
 const UNCONFIRMED_TOAST_ID = 'unconfirmed-save-customer'
 const DEACTIVATE_UNSAVED_ERROR =
-  'Tienes cambios sin guardar. Guárdalos o sal sin guardarlos antes de desactivar a la clienta.'
+  'Tienes cambios sin guardar. Guárdalos o sal sin guardarlos antes de desactivar al cliente.'
 const DEACTIVATE_BUSY_ERROR = 'Espera a que termine de guardarse antes de desactivar.'
 
 // Screen order, used to focus the first invalid field.
@@ -134,9 +139,17 @@ function CustomerFormPage({ ref, customer, onSaved, onCancel }: CustomerFormPage
 
       if (result === 'saved') {
         toast.dismiss(UNCONFIRMED_TOAST_ID)
-        toast.success('Clienta guardada')
+        toast.success('Cliente guardado')
         isSaved.current = true
         onSaved()
+      } else if (result === 'not-found') {
+        // Gone elsewhere: there is nothing left to edit. Closing returns to
+        // the list, which is reloaded.
+        toast.error(CUSTOMER_GONE_ERROR)
+        isSaved.current = true
+        onSaved()
+      } else if (result === 'no-session') {
+        toast.error(SESSION_ENDED_ERROR)
       } else if (result === 'rejected') {
         toast.error(REJECTED_ERROR)
       } else {
@@ -152,7 +165,7 @@ function CustomerFormPage({ ref, customer, onSaved, onCancel }: CustomerFormPage
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
-      <PageHeader title={customer ? 'Editar clienta' : 'Nueva clienta'} />
+      <PageHeader title={customer ? 'Editar cliente' : 'Nuevo cliente'} />
 
       <OfflineNotice />
 

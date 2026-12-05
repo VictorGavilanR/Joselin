@@ -1,6 +1,7 @@
 import type { Ref } from 'react'
 import { useOutletContext } from 'react-router'
 import type { FormHandle } from '../lib/leaveGuard.ts'
+import type { Customer } from '../types/customer.ts'
 import type { ProductWithNames } from '../types/product.ts'
 import type { useLoad } from './useLoad.ts'
 
@@ -13,9 +14,10 @@ export interface LayoutData {
    * form can return to the same search and filters.
    */
   productListSearch: string
-  /** Name search of the customer list. */
-  customerQuery: string
-  setCustomerQuery: (query: string) => void
+  /** Active customers. */
+  customers: ReturnType<typeof useLoad<Customer[]>>
+  /** Like `productListSearch`, for the customer list (`?q=…&orden=…`). */
+  customerListSearch: string
   /** The open form (product, customer or sale), guarded on the way out. */
   formRef: Ref<FormHandle>
   /** Link to the profile photo; `null` shows the logo. */

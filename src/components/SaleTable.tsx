@@ -61,7 +61,7 @@ function SaleTable({ sales }: { sales: SaleWithDetails[] }) {
                 <span className="sr-only">Número</span>
               </TableHead>
               <TableHead className={`${HEAD} w-[15%]`}>Fecha</TableHead>
-              <TableHead className={`${HEAD} w-[20%]`}>Clienta</TableHead>
+              <TableHead className={`${HEAD} w-[20%]`}>Cliente</TableHead>
               <TableHead className={HEAD}>Productos</TableHead>
               <TableHead className={`${HEAD} w-[11%] text-right`}>Total</TableHead>
               <TableHead className={`${HEAD} w-[11%] text-center @4xl:pr-5 @min-[58rem]:pr-5`}>
@@ -103,7 +103,7 @@ function SaleTable({ sales }: { sales: SaleWithDetails[] }) {
                         {number}.
                       </span>
                       {sale.customer?.name ?? (
-                        <span className="font-normal text-muted-foreground">Sin clienta</span>
+                        <span className="font-normal text-muted-foreground">Sin cliente</span>
                       )}
                     </span>
                   </th>

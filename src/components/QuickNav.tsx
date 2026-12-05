@@ -60,22 +60,22 @@ const SECTIONS: Section[] = [
     keywords: 'categorias tipos grupos productos inventario',
   },
   {
-    label: 'Lista de clientas',
+    label: 'Lista de clientes',
     path: paths.customers,
     Icon: Users,
-    keywords: 'clientas clientes compradoras buscar',
+    keywords: 'clientes clientas compradores buscar',
   },
   {
-    label: 'Añadir clienta',
+    label: 'Añadir cliente',
     path: paths.newCustomer,
     Icon: UserPlus,
-    keywords: 'agregar nueva crear clientas clientes',
+    keywords: 'agregar nuevo crear clientes clientas',
   },
   {
-    label: 'Clientas desactivadas',
+    label: 'Clientes desactivados',
     path: paths.inactiveCustomers,
     Icon: UserX,
-    keywords: 'desactivadas reactivar clientas clientes',
+    keywords: 'desactivados reactivar clientes clientas',
   },
   {
     label: 'Lista de ventas',
