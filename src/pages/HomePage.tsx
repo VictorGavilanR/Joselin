@@ -1,11 +1,13 @@
 import {
   ArrowRight,
   CalendarClock,
+  CalendarDays,
   CalendarX,
   PackageMinus,
   PackagePlus,
   PackageX,
   Plus,
+  Wallet,
 } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
@@ -21,14 +23,16 @@ import PageHeader from '../components/PageHeader.tsx'
 import { LoadingStatus } from '../components/Spinner.tsx'
 import { useLayoutData } from '../hooks/useLayoutData.ts'
 import { formatLongDate, greeting } from '../lib/date.ts'
-import { getNotifications, type Notification } from '../lib/notifications.ts'
+import { getNotifications, type ProductNotification } from '../lib/notifications.ts'
+import { meetingsLeftToday, paymentStatus, splitPayments } from '../lib/reminderStatus.ts'
 import { paths } from '../lib/routes.ts'
 import type { ProductWithNames } from '../types/product.ts'
+import type { Meeting, PaymentReminder } from '../types/reminder.ts'
 
 /** Counts that need attention, each with its look while above zero. */
 function alerts(products: ProductWithNames[]) {
   const notifications = getNotifications(products)
-  const count = (kind: Notification['kind']) =>
+  const count = (kind: ProductNotification['kind']) =>
     notifications.filter((notification) => notification.kind === kind).length
 
   return [
@@ -108,6 +112,100 @@ function Summary({ products }: { products: ProductWithNames[] }) {
   )
 }
 
+/** Today's meetings and the pending payments that need attention. */
+function reminderCards(meetings: Meeting[], payments: PaymentReminder[], now: Date) {
+  const pending = splitPayments(payments).pending
+  const countPayments = (status: 'overdue' | 'soon') =>
+    pending.filter((payment) => paymentStatus(payment, now) === status).length
+
+  return [
+    {
+      label: 'Reuniones hoy',
+      value: meetingsLeftToday(meetings, now).length,
+      Icon: CalendarDays,
+      tone: 'bg-accent text-accent-foreground',
+      to: paths.meetings,
+    },
+    {
+      label: 'Pagos atrasados',
+      value: countPayments('overdue'),
+      Icon: Wallet,
+      tone: 'bg-destructive/10 text-destructive',
+      to: paths.payments,
+    },
+    {
+      label: 'Pagos que vencen pronto',
+      value: countPayments('soon'),
+      Icon: Wallet,
+      tone: 'bg-warning/20 text-foreground',
+      to: paths.payments,
+    },
+  ]
+}
+
+/** Counts of reminders; each card opens its list. */
+function Reminders({ now }: { now: Date }) {
+  const { meetings, payments } = useLayoutData()
+  const failed = [meetings, payments].filter(({ state }) => state.status === 'error')
+
+  if (failed.length > 0) {
+    return (
+      <LoadError
+        message="No se pudieron cargar los recordatorios."
+        onRetry={() => failed.forEach((source) => source.retry())}
+      />
+    )
+  }
+
+  if (meetings.state.status !== 'ready' || payments.state.status !== 'ready') {
+    return (
+      <LoadingStatus label="Cargando recordatorios…">
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[0, 1, 2].map((card) => (
+            <Skeleton key={card} className="h-20 rounded-xl" />
+          ))}
+        </div>
+      </LoadingStatus>
+    )
+  }
+
+  return (
+    <dl className="grid gap-3 sm:grid-cols-3">
+      {reminderCards(meetings.state.data, payments.state.data, now).map(
+        ({ label, value, Icon, tone, to }, index) => (
+          <div
+            key={label}
+            style={{ '--stagger': index } as CSSProperties}
+            className="stagger relative grid animate-in grid-cols-[1fr_auto] items-center gap-3 rounded-xl border bg-card sheen-border p-4 shadow-xs transition-shadow duration-300 ease-out fill-mode-both fade-in-0 slide-in-from-bottom-2 hover:shadow-md"
+          >
+            <dt className="flex items-center gap-3 font-medium">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'flex size-11 shrink-0 items-center justify-center rounded-full',
+                  value > 0 ? tone : 'bg-muted text-muted-foreground',
+                )}
+              >
+                <Icon className="size-5" />
+              </span>
+              {/* The stretched link makes the whole card clickable. */}
+              <Link
+                to={to}
+                className="flex min-h-11 items-center after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
+              >
+                {label}
+              </Link>
+            </dt>
+            <dd className="text-3xl font-semibold tabular-nums">
+              <CountUp value={value} />
+            </dd>
+          </div>
+        ),
+      )}
+    </dl>
+  )
+}
+
 function HomePage() {
   const { products, avatarUrl } = useLayoutData()
   const { state, retry } = products
@@ -163,6 +261,13 @@ function HomePage() {
         )}
 
         {state.status === 'ready' && state.data.length > 0 && <Summary products={state.data} />}
+      </section>
+
+      <section aria-labelledby="reminders-title" className="flex flex-col gap-3">
+        <h2 id="reminders-title" className="font-heading text-xl font-semibold">
+          Recordatorios
+        </h2>
+        <Reminders now={now} />
       </section>
     </>
   )

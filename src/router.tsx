@@ -7,6 +7,14 @@ import DeactivatedCustomersPage from './pages/DeactivatedCustomersPage.tsx'
 import CategoriesPage from './pages/CategoriesPage.tsx'
 import DeactivatedProductsPage from './pages/DeactivatedProductsPage.tsx'
 import HomePage from './pages/HomePage.tsx'
+import MeetingListPage from './pages/MeetingListPage.tsx'
+import PaymentListPage from './pages/PaymentListPage.tsx'
+import {
+  EditMeetingPage,
+  EditPaymentPage,
+  NewMeetingPage,
+  NewPaymentPage,
+} from './pages/ReminderEditorPages.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 import { EditProductPage, NewProductPage } from './pages/ProductEditorPages.tsx'
 import ProductListPage from './pages/ProductListPage.tsx'
@@ -66,6 +74,16 @@ export const router = createBrowserRouter([
       },
       { path: paths.sales, Component: SaleListPage, handle: { title: 'Lista de ventas' } },
       { path: paths.newSale, Component: NewSalePage, handle: { title: 'Nueva venta' } },
+      { path: paths.meetings, Component: MeetingListPage, handle: { title: 'Reuniones' } },
+      { path: paths.newMeeting, Component: NewMeetingPage, handle: { title: 'Nueva reunión' } },
+      {
+        path: paths.meeting(':id'),
+        Component: EditMeetingPage,
+        handle: { title: 'Editar reunión' },
+      },
+      { path: paths.payments, Component: PaymentListPage, handle: { title: 'Pagos' } },
+      { path: paths.newPayment, Component: NewPaymentPage, handle: { title: 'Nuevo pago' } },
+      { path: paths.payment(':id'), Component: EditPaymentPage, handle: { title: 'Editar pago' } },
       { path: '*', Component: NotFoundPage, handle: { title: 'Página no encontrada' } },
     ],
   },
