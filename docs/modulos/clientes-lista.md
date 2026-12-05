@@ -34,14 +34,14 @@ En pantallas anchas la búsqueda, "Con deuda" y "Ordenar" van en una fila; en el
 
 El diseño depende del ancho del espacio de la lista, no de la pantalla:
 
-- **Desde 56rem: tabla** con las columnas Cliente y Acciones. Encabezados en mayúsculas pequeñas; filas separadas por una línea, sin números de fila.
+- **Desde 56rem: tabla** con las columnas Cliente, Teléfono, Dirección y Acciones. Encabezados en mayúsculas pequeñas; filas separadas por una línea, sin números de fila. Una celda sin teléfono o sin dirección muestra "—".
 - **Más angosto: tarjetas** separadas por una línea, con el nombre, el teléfono y la dirección, y abajo las acciones.
 
 | Dato | Cómo se muestra |
 |------|-----------------|
 | Nombre | En negrita |
-| Teléfono | Debajo del nombre, en gris (`+569 12345678`); se omite si no tiene |
-| Dirección | Debajo del teléfono, en gris; se omite si no tiene |
+| Teléfono | En la tabla, su columna; en las tarjetas, debajo del nombre y se omite si no tiene. En gris con un ícono de teléfono (`+569 12345678`). Al tocarlo abre un menú: "Llamar", "Escribir por WhatsApp" (en una pestaña nueva) y "Copiar teléfono" (avisa "Teléfono copiado"). Llamar y WhatsApp usan el número con el código de Chile (56) |
+| Dirección | En la tabla, su columna; en las tarjetas, debajo del teléfono y se omite si no tiene. En gris con un ícono de ubicación. Al tocarla abre un menú: "Abrir en Google Maps", "Abrir en Waze" (en una pestaña nueva; en el celular abren la app si está instalada) y "Copiar dirección" (avisa "Dirección copiada"). Ambos menús están en `src/components/ContactMenu.tsx` |
 | Deuda | Etiqueta amarilla "Debe $X" debajo, solo si debe más de $0 |
 
 La nota del cliente no se muestra en la lista.
